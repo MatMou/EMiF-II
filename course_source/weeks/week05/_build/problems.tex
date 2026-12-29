@@ -1,0 +1,58 @@
+\problem{Recursive least squares as a special case}{Chapters 2 and 4}{W5.1}{45 min}
+Consider the regression $y_t=x_t'\beta_t+\varepsilon_t$ with $\beta_t=\beta_{t-1}+\eta_t$, and the filter of Chapter 2.
+\begin{parts}
+  \item Show that $P_{t|t}^{-1}=P_{t|t-1}^{-1}+x_tx_t'/\sigma_\varepsilon^2$ by multiplying this matrix with $P_{t|t}=P_{t|t-1}-P_{t|t-1}x_tx_t'P_{t|t-1}/F_t$.
+  \item Show that $P_{t|t-1}x_t/F_t=P_{t|t}x_t/\sigma_\varepsilon^2$, and use this result to obtain $P_{t|t}^{-1}\hat\beta_{t|t}=P_{t|t-1}^{-1}\hat\beta_{t-1|t-1}+x_ty_t/\sigma_\varepsilon^2$.
+  \item Let $Q=0$ and $P_{0|0}^{-1}=0$. Show that $\hat\beta_{t|t}$ is the OLS estimate from the first $t$ observations.
+  \item Replace the prediction step by $P_{t|t-1}=\lambda^{-1}P_{t-1|t-1}$. Show that $\hat\beta_{t|t}$ is a weighted least squares estimate with weights $\lambda^{t-s}$. What is the sum of the weights for large $t$?
+\end{parts}
+
+\problem{Updates of a slope}{Chapters 1, 2 and 3}{W5.1}{35 min}
+The beta of a share follows a random walk with $Q=0.02$; the error variance is $\sigma_\varepsilon^2=9$ and the constant is zero. The current estimate is $\hat\beta_{0|0}=0.8$ with $P_{0|0}=0.06$. Returns are in percent. In three consecutive months the market returns are $-6$, $1$ and $0$, and the returns of the share are $-9$, $3$ and $2$.
+\begin{parts}
+  \item Compute $P_{t|t-1}$, $v_t$, $F_t$, the gain, $\hat\beta_{t|t}$ and $P_{t|t}$ for the three months.
+  \item Which share of the variance of the prediction error is due to uncertainty about beta in months 1 and 2? Use the result to explain the size of the two updates.
+  \item What happens to the estimate and to its variance in month 3?
+  \item Compute the smoothed estimate $\hat\beta_{1|2}$. Which estimate of $\beta_1$ would you use to describe history, and which to decide on a hedge for month 2?
+\end{parts}
+
+\problem{A time-varying beta in Excel}{Chapters 2 and 3}{W5.2}{55 min}
+Sheet \sheet{P3\_tvp} contains monthly excess returns, in decimals, of the US market (\texttt{mkt\_rf}) and of the software industry (\texttt{softw}) from January 1990 to October 2026 (real data, Kenneth R. French Data Library). Use the model $y_t=\beta_tx_t+\varepsilon_t$ without a constant.
+\begin{parts}
+  \item Build the filter in columns with $\ln\sigma_\varepsilon^2$ and $\ln\sigma_\eta^2$ in two cells. Start with $\hat\beta_{1|1}=y_1/x_1$ and $P_{1|1}=\sigma_\varepsilon^2/x_1^2$. Check: for $\sigma_\varepsilon=0.04$ and $\sigma_\eta=0.05$, the log-likelihood is $\SolThreeStart$.
+  \item Estimate the two variances with Solver. Express $\hat\sigma_\eta$ as a standard deviation per year.
+  \item Estimate the model with a constant beta by setting the cell for $\sigma_\eta^2$ to zero and maximising over $\ln\sigma_\varepsilon^2$ only. Compute $LR$ and test the hypothesis of a constant beta. Which critical value applies, and which reservation remains?
+  \item Report the highest and the lowest filtered beta from January 1995 on, and the beta of October 2026 with a 95\% interval. Compare with the OLS estimate through the origin.
+\end{parts}
+
+\problem{Forgetting factor against rolling window}{Chapter 4}{W5.3}{40 min}
+Continue with sheet \sheet{P3\_tvp} and the regression through the origin.
+\begin{parts}
+  \item Compute the discounted estimates $\hat\beta_t(\lambda)$ for $\lambda=0.95$, $0.98$ and $1$ with two recursive columns, $S^{xy}_t=\lambda S^{xy}_{t-1}+x_ty_t$ and $S^{xx}_t=\lambda S^{xx}_{t-1}+x_t^2$. Add a 60-month rolling estimate.
+  \item Predict $y_t$ with $\hat\beta_{t-1}x_t$ for the \SolFourN\ months from January 1995 to October 2026. Compare the root mean squared errors, including that of the filter of Problem 3.
+  \item Use the approximation $\sigma_\eta\approx\frac{1-\lambda}{\sqrt\lambda}\frac{\sigma_\varepsilon}{\sigma_x}$ to find the values of $\sigma_\eta$ that correspond to $\lambda=0.95$ and $0.98$. Which $\lambda$ is closest to the maximum likelihood estimate?
+  \item The filter has an advantage in this comparison that the other methods do not have. Which one, and how would you remove it?
+\end{parts}
+
+\problem{A strategy based on smoothed betas}{Chapters 2 and 4}{W5.3}{25 min}
+A fund holds software shares and hedges the market risk by selling $\hat\beta$ euros of a market index for each euro of shares. A junior analyst tests four hedges with the data and the model of Problem 3. The standard deviations of the hedged return from January 1995 to October 2026, in percent per month, are:
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Beta used for month $t$ & Standard deviation \\
+\midrule
+No hedge & \SolFiveNone \\
+OLS with data up to $t-1$ & \SolFiveOls \\
+Filtered, $\hat\beta_{t-1|t-1}$ & \SolFivePrev \\
+Filtered, $\hat\beta_{t|t}$ & \SolFiveSame \\
+Smoothed, $\hat\beta_{t|T}$ & \SolFiveSmo \\
+\bottomrule
+\end{tabular}
+\end{center}
+The analyst recommends the hedge with the smoothed beta, ``because it reduces risk clearly more than the filtered beta of the previous month and is the most precise estimate''.
+\begin{parts}
+  \item Which rows describe hedges that could have been carried out? Explain the error for each of the others.
+  \item Why does $\hat\beta_{t|t}$ give an even lower standard deviation than the smoothed beta, although it uses fewer data?
+  \item Is the statement that the smoothed beta is the most precise estimate correct?
+  \item What is the realistic benefit of the time-varying hedge compared with OLS, and which costs are missing in the table? (At most 100 words.)
+\end{parts}

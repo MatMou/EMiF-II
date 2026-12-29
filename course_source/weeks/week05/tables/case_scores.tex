@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Method & RMSE (\% per month) & Log score relative to OLS \\
+\midrule
+Beta equal to one & 3.835 & $-3.5$ \\
+OLS, all past data & 3.827 & 0 \\
+Window of 60 months & 3.864 & $-6.0$ \\
+Window of 120 months & 3.905 & $-4.6$ \\
+Forgetting factor 0.95 & 3.849 & $-3.2$ \\
+Forgetting factor 0.98 & 3.825 & $+2.4$ \\
+Forgetting factor 0.99 & 3.831 & $+2.1$ \\
+Kalman filter, estimated variances & 3.813 & $-3.1$ \\
+\bottomrule
+\end{tabular}

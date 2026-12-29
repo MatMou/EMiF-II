@@ -1,0 +1,431 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Corr}{\operatorname{Corr}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{Week 6}{Lecture notes}
+
+\title{\textbf{Week 6: Time-Varying Parameter Models II: Multivariate}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W6.\arabic*,leftmargin=3.2em]
+  \item Formulate a TVP-VAR and explain why its number of parameters is a problem (Bloom: Analyse; serves CLO3).
+  \item Estimate a TVP-VAR with forgetting factors and compute time-varying impulse responses (Bloom: Apply; serves CLO3).
+  \item Evaluate whether an apparent change in transmission is robust to the tuning choices (Bloom: Evaluate; serves CLO2, CLO3 and CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use the vector autoregression (VAR), impulse responses and the Cholesky decomposition (Week 10) and the exponentially weighted moving average (EWMA, Week 8). From Week 5 of this course we use the filter for a regression, the forgetting factor $\lambda$ and the log score. This week applies them to several equations at once.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the new symbols. The operator $\otimes$ is the Kronecker product: $A\otimes B$ replaces each element $a_{ij}$ of $A$ by the block $a_{ij}B$. $K$ is again the number of variables, as in Week 2; the gain is written $G_t$.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 6.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Dimension \\
+\midrule
+$\mathbf y_t$; $\mathbf x_t$ & Variables; constant and lags, $(1,\mathbf y_{t-1}',\dots,\mathbf y_{t-p}')'$ & $K\times1$; $(Kp+1)\times1$ \\
+$A_{j,t}$ & Coefficients of lag $j$ in period $t$ & $K\times K$ \\
+$\boldsymbol\beta_t$; $n_\beta$ & All coefficients, equation by equation; their number & $n_\beta\times1$ \\
+$\Sigma_t$; $B_t$ & Covariance matrix of the errors; its Cholesky factor & $K\times K$ \\
+$\lambda$; $\kappa$ & Forgetting factor for coefficients; decay factor for covariances & $(0,1]$ \\
+$V_t$ & Predictive covariance matrix of $\mathbf y_t$ & $K\times K$ \\
+$\Psi_{h,t}$ & Impulse responses at horizon $h$ with the parameters of period $t$ & $K\times K$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{From VAR to TVP-VAR}\label{sec:var}
+
+This chapter lets the coefficients and the covariance matrix of a VAR change over time and shows why a direct extension of Week 5 is not feasible.
+
+\subsection{The model}
+
+\begin{definition}[TVP-VAR]\label{def:tvpvar}
+\begin{align}
+  \mathbf y_t &= \mathbf c_t+\sum_{j=1}^{p}A_{j,t}\,\mathbf y_{t-j}+\mathbf u_t, & \mathbf u_t&\sim N(\mathbf 0,\Sigma_t), \label{eq:var}\\
+  \boldsymbol\beta_t &= \boldsymbol\beta_{t-1}+\boldsymbol\eta_t, & \boldsymbol\eta_t&\sim N(\mathbf 0,Q). \label{eq:rw}
+\end{align}
+\end{definition}
+
+Both sources of change matter. The coefficients $A_{j,t}$ describe how a shock spreads from one period to the next. The covariance matrix $\Sigma_t$ describes the size of the shocks and how they occur together in the same period. Early applications in macroeconomics allowed the coefficients to drift; later work added a changing covariance matrix \citep{cogley2005,primiceri2005}. Without it, large shocks are mistaken for changes in the coefficients, as in Week 5.
+
+\subsection{State-space form}
+
+The filter requires all coefficients in one vector. Equation $i$ of the VAR is a regression of $y_{it}$ on $\mathbf x_t$ with coefficients $\boldsymbol\beta_{i,t}$. All equations have the same regressors. Stacking the vectors $\boldsymbol\beta_{i,t}$ below each other gives
+\begin{equation}\label{eq:kron}
+  \mathbf y_t=\begin{pmatrix}\mathbf x_t'&\mathbf 0'&\cdots\\ \mathbf 0'&\mathbf x_t'&\cdots\\ \vdots&\vdots&\ddots\end{pmatrix}
+  \begin{pmatrix}\boldsymbol\beta_{1,t}\\\boldsymbol\beta_{2,t}\\\vdots\end{pmatrix}+\mathbf u_t
+  =\underbrace{(I_K\otimes\mathbf x_t')}_{Z_t}\,\boldsymbol\beta_t+\mathbf u_t .
+\end{equation}
+
+\begin{keyresult}[Key result 1.1: a TVP-VAR is a linear state-space model]
+Equations \eqref{eq:kron} and \eqref{eq:rw} have the general form of Week 4 with state $\boldsymbol\beta_t$, observation matrix $Z_t=I_K\otimes\mathbf x_t'$, transition matrix $I$ and noise covariance matrix $\Sigma_t$. The state has
+\begin{equation}\label{eq:count}
+  n_\beta=K(Kp+1)
+\end{equation}
+elements, and $Q$ has $\tfrac12n_\beta(n_\beta+1)$ free elements.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+The filter needs no new theory. The difficulty is the number of parameters. \Cref{tab:count} shows that $Q$ has 21 elements in the smallest system and more than two thousand in a system of eight variables with one lag. They cannot be estimated by maximum likelihood from a few hundred or thousand observations. Two solutions exist. The first, used in this course, replaces $Q$ by one number. The second restricts $Q$ with prior information in a Bayesian model; Chapter 4 describes it in outline.
+
+\begin{table}[H]
+\centering\small
+\caption{Size of a TVP-VAR.}\label{tab:count}
+\input{tables/theory_count.tex}
+\end{table}
+
+\subsection{Why not a rolling VAR?}
+
+A constant VAR estimated in rolling windows avoids the matrix $Q$ and is often used for this reason. The arguments of Week 3 against rolling estimates apply here with more force. A window of $w$ observations must determine $Kp+1$ coefficients per equation and $\tfrac12K(K+1)$ covariances. With eight variables, four lags and two years of weekly data, each equation has 104 observations for 33 coefficients, or about three observations per coefficient. The estimates then vary strongly between windows even if the true system is constant, and a single extreme week changes the results twice: when it enters the window and when it leaves. A longer window reduces the noise but averages over the change that is to be found.
+
+The TVP-VAR uses the same information more efficiently. Old observations lose weight gradually, the speed of this loss can be selected with the data (Chapter 4), and coefficients and covariances can have different speeds. The last point is essential. Volatility in financial markets changes within weeks, whereas the lag coefficients, if they change at all, do so over years. A rolling window imposes the same length on both.
+
+\begin{illustration}
+For $K=2$ and $p=1$, $\mathbf x_t=(1,\ y_{1,t-1},\ y_{2,t-1})'$ and
+\begin{equation*}
+  \begin{pmatrix}y_{1t}\\y_{2t}\end{pmatrix}=\begin{pmatrix}1&y_{1,t-1}&y_{2,t-1}&0&0&0\\0&0&0&1&y_{1,t-1}&y_{2,t-1}\end{pmatrix}
+  (c_{1t},\,a_{11,t},\,a_{12,t},\,c_{2t},\,a_{21,t},\,a_{22,t})'+\mathbf u_t .
+\end{equation*}
+With $\mathbf y_{t-1}=(0.5,-1)'$ and coefficients $(0,\,0.2,\,0,\,0.1,\,-0.4,\,0.3)'$, the prediction is $\hat{\mathbf y}_t=(0.1,\ 0.1-0.2-0.3)'=(0.1,\,-0.4)'$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Compute $n_\beta$ and the number of elements of $Q$ for $K=3$ and $p=2$. (b) Why can $Q$ not be estimated freely in a system of eight variables?
+\end{checkpoint}
+
+% =====================================================================
+\section{Estimation with forgetting factors}\label{sec:forget}
+
+This chapter estimates the TVP-VAR with two tuning numbers, $\lambda$ for the coefficients and $\kappa$ for the covariance matrix \citep{koop2013}.
+
+\subsection{Coefficients and covariances}
+
+For the coefficients we use the forgetting factor of Week 5: the prediction step is $P_{t|t-1}=\lambda^{-1}P_{t-1|t-1}$. For the covariance matrix we use a multivariate EWMA of the prediction errors. Both estimates are updated once per period, without any numerical search.
+
+\begin{keyresult}[Key result 2.1: TVP-VAR with forgetting factors]
+For each $t$, with $Z_t=I_K\otimes\mathbf x_t'$,
+\begin{align}
+  P_{t|t-1} &= \lambda^{-1}P_{t-1|t-1}, \qquad \mathbf v_t=\mathbf y_t-Z_t\hat{\boldsymbol\beta}_{t-1|t-1}, \label{eq:pred}\\
+  V_t &= Z_tP_{t|t-1}Z_t'+\hat\Sigma_{t-1}, \qquad G_t=P_{t|t-1}Z_t'V_t^{-1}, \label{eq:gain}\\
+  \hat{\boldsymbol\beta}_{t|t} &= \hat{\boldsymbol\beta}_{t-1|t-1}+G_t\mathbf v_t, \qquad P_{t|t}=P_{t|t-1}-G_tV_tG_t', \label{eq:upd}\\
+  \hat\Sigma_t &= \kappa\,\hat\Sigma_{t-1}+(1-\kappa)\,\mathbf v_t\mathbf v_t' . \label{eq:sigma}
+\end{align}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The first three lines are the filter of Week 5 for several equations. The last line updates the covariance matrix with the product of the current errors. If both errors are positive, the estimated covariance rises; if they have opposite signs, it falls. The matrix $V_t$ uses $\hat\Sigma_{t-1}$, so the prediction of $\mathbf y_t$ contains only past information. The matrix $\hat\Sigma_t$ is always positive semi-definite, because it is a weighted average of such matrices.
+
+\subsection{Equation by equation}
+
+The state vector contains all equations, so the matrix $V_t$ must be inverted in each period. In one important case the calculation separates. Suppose that the uncertainty about the coefficients has the form $P_{t|t-1}=\Sigma\otimes C_t$, where $C_t$ is a matrix of dimension $Kp+1$. This is the form of the OLS covariance matrix of a VAR, with $C=(X'X)^{-1}$. Then
+\begin{equation}\label{eq:separate}
+  Z_tP_{t|t-1}Z_t'=(\mathbf x_t'C_t\mathbf x_t)\,\Sigma, \qquad V_t=(1+\mathbf x_t'C_t\mathbf x_t)\,\Sigma, \qquad
+  G_t=I_K\otimes\frac{C_t\mathbf x_t}{1+\mathbf x_t'C_t\mathbf x_t} .
+\end{equation}
+The covariance matrix cancels from the gain. Each equation is updated with its own error only, by the filter of Week 5. This corresponds to a known property of the constant VAR: when all equations have the same regressors, estimating a VAR equation by equation with OLS is efficient. With a changing $\hat\Sigma_t$ the result holds only approximately, and the error in one equation then has a small effect on the coefficients of the others.
+
+\subsection{How precise is a covariance matrix with decay?}
+
+Substituting \eqref{eq:sigma} repeatedly gives weights $w_j=(1-\kappa)\kappa^j$ for the errors of $j$ periods ago. They sum to one. The variance of a weighted average of independent terms is proportional to $\sum_jw_j^2$. For an ordinary average of $n$ terms this sum equals $1/n$. The decay factor $\kappa$ is thus as precise as an average of
+\begin{equation}\label{eq:neq}
+  n_\kappa=\frac1{\sum_jw_j^2}=\frac{1}{(1-\kappa)^2/(1-\kappa^2)}=\frac{1+\kappa}{1-\kappa}
+\end{equation}
+observations. In large samples, the standard error of a correlation $r$ from $n$ independent normal observations is $(1-r^2)/\sqrt n$. Therefore,
+\begin{equation}\label{eq:secorr}
+  \mathrm{SE}(\hat\rho_t)\approx(1-\hat\rho_t^2)\sqrt{\frac{1-\kappa}{1+\kappa}} .
+\end{equation}
+
+\begin{table}[H]
+\centering\small
+\caption{Correlation estimated with a decay factor when the true correlation is constant at 0.2. Standard errors from \eqref{eq:secorr} and from the simulation; median over samples of the lowest and highest estimate; share of samples in which the estimate changes sign. Normal errors, 800 periods, 2,000 samples. Simulated data.}\label{tab:corr}
+\input{tables/theory_corr.tex}
+\end{table}
+
+\Cref{tab:corr} contains a warning. The true correlation never changes, yet with $\kappa=0.97$ the estimate typically moves between $\SpurLow$ and $\SpurHigh$ and changes its sign in \SpurSign\ of samples. As with the rolling estimates of Week 3, a moving line is not evidence of a moving parameter. \Cref{fig:corr} compares this case with a correlation that truly changes. The interval \eqref{eq:secorr} helps to distinguish them: in the left panel it contains the true value most of the time, and movements stay within its width.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_corr.pdf}
+\caption{Estimated correlation with 95\% interval \eqref{eq:secorr}. Left: the true correlation is constant. Right: it changes. Simulated data.}\label{fig:corr}
+\end{figure}
+
+\subsection{Starting values and stability}
+
+The recursion needs $\hat{\boldsymbol\beta}_{0|0}$, $P_{0|0}$ and $\hat\Sigma_0$. The first observations serve as a \emph{training sample}: a constant VAR is estimated by OLS, and its coefficients, their covariance matrix and the residual covariance matrix are the starting values. This sample is not used for any conclusion. Its influence declines with $\lambda^t$ and $\kappa^t$.
+
+The random walk \eqref{eq:rw} does not ensure that the system is stable in every period. As in EMiF I, a VAR with one lag is stable if all eigenvalues of $A_{1,t}$ are smaller than one in absolute value. This condition should be checked for every $t$. Responses for a period in which it fails have no useful interpretation at long horizons.
+
+Finally, the method gives \emph{filtered} estimates: each date uses only past data. They are suitable for decisions in real time, but they react with a delay. A change that occurred in January appears gradually over the following $1/(1-\kappa)$ periods.
+
+\subsection{Larger systems}
+
+With many variables, a training sample is too short for OLS, and starting values must come from prior information. A common choice shrinks the coefficients towards zero, more strongly for longer lags. The initial variance of the coefficient of lag $r$ of variable $j$ in equation $i$ is
+\begin{equation}\label{eq:minnesota}
+  P_{0|0}=\frac{\gamma}{r^2}\,\frac{s_i^2}{s_j^2}, \qquad \gamma>0 ,
+\end{equation}
+where $s_i$ is the standard deviation of variable $i$. The ratio $s_i^2/s_j^2$ corrects for different units of measurement. The variance of the constant is set to a large value. A small $\gamma$ expresses the belief that the coefficients are close to zero, which is reasonable for returns. A large $\gamma$ leaves the decision to the data. The number $\gamma$ can be selected together with $\lambda$ and $\kappa$ \citep{koop2013}. We use this device in Week 11 for a system of eight variables.
+
+Because the prior is forgotten with $\lambda^t$, it protects the estimates mainly in the first years. With $\lambda=0.99$ and weekly data, its weight falls to one half after 69 weeks and to less than one percent after nine years.
+
+\begin{illustration}
+Consider two variables without lags, so that $\mathbf x_t=1$ and $\boldsymbol\beta_t$ contains two means. Let $\hat{\boldsymbol\beta}_{0|0}=\mathbf 0$, $P_{0|0}=0.1\,I$, $\lambda=0.8$, $\kappa=0.9$ and $\hat\Sigma_0$ with variances 1 and covariance 0.5. The observation is $\mathbf y_1=(2,-1)'$. Then $P_{1|0}=0.125\,I$, and $V_1$ has diagonal elements 1.125 and off-diagonal elements 0.5. With $V_1^{-1}\mathbf v_1=(2.71,-2.09)'$, the means become $0.125\,(2.71,-2.09)'=(0.34,\,-0.26)'$. The new covariance matrix is
+\begin{equation*}
+  \hat\Sigma_1=0.9\begin{pmatrix}1&0.5\\0.5&1\end{pmatrix}+0.1\begin{pmatrix}4&-2\\-2&1\end{pmatrix}=\begin{pmatrix}1.30&0.25\\0.25&1.00\end{pmatrix} .
+\end{equation*}
+The estimated correlation falls from $0.50$ to $0.25/\sqrt{1.30}=0.22$ after one observation with errors of opposite signs.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Which factor controls the drift of the coefficients and which that of volatility? (b) An estimate with $\kappa=0.97$ gives a correlation of $0.15$. Is it significantly different from zero?
+\end{checkpoint}
+
+% =====================================================================
+\section{Time-varying impulse responses}\label{sec:irf}
+
+A TVP-VAR has a separate set of impulse responses for each period. This chapter defines them and separates the two reasons why they can change.
+
+\subsection{Definition}
+
+In EMiF I (Week 10), the response to an orthogonal shock was $\Psi_h=\Phi_hB$, where $BB'=\Sigma$ and $\Phi_h$ follows from the lag coefficients. We apply the same formula with the parameters of period $t$.
+
+\begin{keyresult}[Key result 3.1: responses in period $t$]
+\begin{equation}\label{eq:irf}
+  \Psi_{h,t}=\Phi_{h,t}B_t, \qquad B_tB_t'=\hat\Sigma_t, \qquad
+  \Phi_{0,t}=I, \quad \Phi_{h,t}=\sum_{j=1}^{\min(h,p)}\Phi_{h-j,t}\,\hat A_{j,t} .
+\end{equation}
+With one lag, $\Phi_{h,t}=\hat A_{1,t}^h$.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The response in period $t$ answers the question: what would follow a shock if the parameters stayed at their current values? This is an approximation, because the model itself says that the coefficients will change. It is good for horizons that are short relative to the speed of the drift.
+
+\subsection{Identification}
+
+The Cholesky factor $B_t$ is lower triangular. For two variables,
+\begin{equation}\label{eq:chol}
+  B_t=\begin{pmatrix}\sqrt{\sigma_{11,t}}&0\\[2pt] \sigma_{12,t}/\sqrt{\sigma_{11,t}}&\sqrt{\sigma_{22,t}-\sigma_{12,t}^2/\sigma_{11,t}}\end{pmatrix} .
+\end{equation}
+The first variable does not react to the second within the period. The first shock raises the first variable by one standard deviation and the second by $\sigma_{12,t}/\sqrt{\sigma_{11,t}}$. The order of the variables is an assumption, as in EMiF I, and must be justified in every period. For variables that are observed over the same interval, such as the weekly returns of two markets, it is rarely credible. The response is then a description of how the variables move together and not the effect of a cause.
+
+The size of the shock also changes over time. A shock of one standard deviation is larger in a crisis than in a calm year. To compare the \emph{reaction} across periods, the response should be scaled to a shock of fixed size. For an increase of the first variable by $d$ units, the impact on the second is
+\begin{equation}\label{eq:scaled}
+  d\,\frac{\sigma_{12,t}}{\sigma_{11,t}} ,
+\end{equation}
+which is $d$ times the slope of a regression of the second error on the first.
+
+\subsection{Shocks or transmission?}
+
+By \eqref{eq:irf}, a response changes because $\hat\Sigma_t$ changes or because $\hat A_{j,t}$ changes. The two have different meanings. A change in $\hat\Sigma_t$ concerns shocks that arrive together in the same period. A change in $\hat A_{j,t}$ concerns the way in which the system reacts afterwards. A simple decomposition holds one of them fixed at a reference value, for example that of the constant VAR:
+\begin{equation}\label{eq:counter}
+  \Psi^{\Sigma}_{h,t}=\bar\Phi_hB_t, \qquad \Psi^{A}_{h,t}=\Phi_{h,t}\bar B .
+\end{equation}
+The first series shows the change due to the covariance matrix, the second that due to the coefficients. \Cref{fig:irf} shows the two cases. A change in $\Sigma_t$ affects the response on impact, a change in $A_{1,t}$ only from the next period on. The decomposition is not additive, because the response is a product of both parts.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_irf.pdf}
+\caption{Response of the second variable to the first shock at two dates. Left: the covariance changes from $-0.5$ to $0.5$. Right: the coefficient $a_{21}$ changes from $-0.4$ to $0.4$.}\label{fig:irf}
+\end{figure}
+
+\subsection{Uncertainty}\label{sec:bands}
+
+A response depends on two uncertain estimates. Intervals can be simulated in three steps. First, draw coefficients from $N(\hat{\boldsymbol\beta}_{t|t},P_{t|t})$. Second, draw a covariance matrix: generate $n_\kappa$ normal vectors with covariance matrix $\hat\Sigma_t$, where $n_\kappa$ is the equivalent number of observations \eqref{eq:neq}, and compute their sample covariance matrix. Third, compute \eqref{eq:irf} for each pair of draws. The quantiles over many draws give an interval for each horizon.
+
+The interval is conditional on $\lambda$ and $\kappa$. A smaller $\kappa$ reacts faster but uses fewer observations, and the interval becomes wider. With $\kappa=0.94$ a covariance matrix rests on the equivalent of 32 observations, whatever the length of the sample. This is the price of following a parameter that moves.
+
+\begin{illustration}
+At date 1 in \cref{fig:irf},
+\begin{equation*}
+  A_1=\begin{pmatrix}0.5&0\\-0.4&0.2\end{pmatrix}, \quad \Sigma=\begin{pmatrix}1&-0.5\\-0.5&1\end{pmatrix}, \quad B=\begin{pmatrix}1&0\\-0.5&0.87\end{pmatrix} .
+\end{equation*}
+The first shock lowers variable 2 by $0.5$ on impact and by $|{-0.4}\times1+0.2\times(-0.5)|=0.5$ one period later. If only the covariance changes to $0.5$, the impact is $+0.5$ and the response one period later is $-0.4+0.1=-0.3$. The sign on impact and the sign afterwards then differ. A plot of the impact alone would miss this.
+\end{illustration}
+
+\begin{checkpoint}
+(a) How can the two sources of change be separated? (b) In a crisis, the response of variable 2 to a one-standard-deviation shock doubles, but $\sigma_{12,t}/\sigma_{11,t}$ is unchanged. What has changed?
+\end{checkpoint}
+
+% =====================================================================
+\section{Choices and alternatives}\label{sec:choices}
+
+The results depend on $\lambda$ and $\kappa$. This chapter selects them from the data, examines how reliable the selection is, and describes the Bayesian alternative.
+
+\subsection{Predictive likelihood}
+
+The log score of Week 5 extends to several variables. Given the data up to $t-1$, the model predicts $\mathbf y_t\sim N(Z_t\hat{\boldsymbol\beta}_{t-1|t-1},V_t)$.
+
+\begin{keyresult}[Key result 4.1: log predictive likelihood]
+\begin{align}
+  \ln\hat p(\mathbf y_t\,|\,Y_{t-1}) &= -\tfrac12\Big[K\ln2\pi+\ln|V_t|+\mathbf v_t'V_t^{-1}\mathbf v_t\Big], \label{eq:lpl}\\
+  (\lambda,\kappa)^{*} &= \arg\max_{\lambda,\kappa}\ \sum_t\ln\hat p(\mathbf y_t\,|\,Y_{t-1}) . \label{eq:choice}
+\end{align}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The sum rewards a model that predicts the level of the variables, their volatility and their comovement. In practice, it is computed for a small grid, for example $\lambda\in\{0.97,0.99,1\}$ and $\kappa\in\{0.94,0.97,0.99\}$. The result $\lambda^*=1$ has a clear meaning: allowing the coefficients to drift makes predictions worse, so there is no evidence of drift that is useful for prediction. The same reading applies to $\kappa^*=1$ and the covariance matrix.
+
+\subsection{Does the selection work?}
+
+\Cref{tab:tuning} applies the rule to simulated systems in which it is known what changes. When coefficients or covariances truly change, the rule almost always detects it. A false choice of $\lambda<1$ is rare. A false choice of $\kappa<1$ is more frequent, about one sample in five, because a long memory such as $\kappa=0.97$ costs little when the covariance matrix is constant. The rule separates the two sources of change in these experiments. Their design is favourable: the changes are large, and the errors are normal.
+
+Both factors must be selected together. In a further simulation, coefficients and correlations are constant, but volatility triples during two episodes. If the covariance matrix is kept without decay ($\kappa=1$), the rule selects drifting coefficients in \VolFixed\ of samples. If $\kappa$ is selected at the same time, this share falls to \VolFree. The mistake is the one described in Week 5: a model that cannot adjust its variances adjusts its coefficients.
+
+\begin{table}[H]
+\centering\small
+\caption{Share of samples in which the log predictive likelihood selects $\lambda<1$ and $\kappa<1$. Two variables, one lag, $T=1000$, grid $\lambda\in\{0.98,0.99,1\}$, $\kappa\in\{0.94,0.97,1\}$, 300 samples per row. Simulated data.}\label{tab:tuning}
+\input{tables/theory_tuning.tex}
+\end{table}
+
+\subsection{Robustness}
+
+A conclusion about a change in transmission should survive four checks. The first is a different $\lambda$ and $\kappa$, including the selected pair and its neighbours. The second is the comparison with simpler models: constant coefficients, or changing variances with a constant correlation. The third is a different order of the variables. The fourth is a simple estimate for subperiods, which does not depend on any factor. If a result appears only for one pair of factors, it describes the method and not the data.
+
+\subsection{The Bayesian TVP-VAR in outline}
+
+The model of \citet{primiceri2005} keeps the matrix $Q$ and adds a process for the covariance matrix. It uses the decomposition
+\begin{equation}\label{eq:primiceri}
+  L_t\Sigma_tL_t'=D_t, \qquad D_t=\operatorname{diag}(e^{h_{1t}},\dots,e^{h_{Kt}}),
+\end{equation}
+where $L_t$ is lower triangular with ones on the diagonal. The free elements of $L_t$ and the log variances $h_{it}$ follow random walks. The number of parameters is handled by prior distributions, which state before the estimation that the coefficients change slowly. The priors come from a training sample. The posterior distribution combines them with the data and is computed by simulation: the algorithm draws the coefficients, the covariance states and the matrices of the random walks in turn, many thousands of times. \citet{delnegro2015} correct the order of these steps in the original algorithm.
+
+\Cref{tab:compare} compares the two approaches. The Bayesian model gives a complete description of uncertainty and smoothed estimates. Its results depend on the prior for $Q$, just as those of the method in this course depend on $\lambda$. Neither method avoids a choice about the speed of change.
+
+\begin{table}[H]
+\centering\small
+\caption{Two ways to estimate a TVP-VAR.}\label{tab:compare}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+ & Forgetting factors & Bayesian simulation \\
+\midrule
+Speed of change & Chosen or selected: $\lambda$, $\kappa$ & Estimated, given a prior for $Q$ \\
+Estimates & Filtered & Smoothed, with full distribution \\
+Computation & One pass, less than a second & Thousands of passes \\
+Size of the system & Large systems are possible & Few variables \\
+Main weakness & All coefficients share one $\lambda$ & Sensitive to the prior; demanding to check \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{illustration}
+Over 500 weeks, the pair $(0.99,0.97)$ has a sum of log predictive likelihoods of $-1480.2$ and the pair $(1.00,0.97)$ one of $-1476.1$. The difference is $4.1$, or $0.008$ per week. The second model assigned a probability density to the data that is $e^{4.1}\approx60$ times higher in total. The difference per week is invisible in a plot of forecasts. Constant coefficients are preferred, but the evidence comes from many small advantages, and a single unusual week could reverse a difference of this size.
+\end{illustration}
+
+\begin{checkpoint}
+(a) What does an optimal $\lambda=1$ imply? (b) A paper reports that transmission changed in 2008, based on $\lambda=0.95$ only. Which three further results would you ask for?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+TVP-VAR in state-space form; number of parameters & \eqref{eq:kron}, \eqref{eq:count} \\
+Filter with forgetting factor and EWMA covariance matrix & \eqref{eq:pred}--\eqref{eq:sigma} \\
+Common regressors: updates equation by equation & \eqref{eq:separate} \\
+Starting values in larger systems & \eqref{eq:minnesota} \\
+Precision of a correlation with decay & \eqref{eq:neq}, \eqref{eq:secorr} \\
+Responses in period $t$; shock of fixed size & \eqref{eq:irf}, \eqref{eq:scaled} \\
+Shocks or transmission & \eqref{eq:counter} \\
+Choice of the factors by predictive likelihood & \eqref{eq:lpl}, \eqref{eq:choice} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: has the link between interest rates and stocks changed?}\label{sec:case}
+
+\subsection{The question}
+
+An asset allocator assumes that rising long-term interest rates are bad for stocks: future dividends are discounted at a higher rate. If this is true, stocks and bonds fall together, and bonds do not protect a portfolio. Research on the comovement of stocks and bonds documents large changes over time \citep{baele2010,campbell2017}. We ask whether the reaction of US stocks to a rise in long-term yields has changed since 1990.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week06\_data.xlsx} contains \CaseT\ weekly observations from January 1990 to October 2026. The first variable is the change in the 10-year Treasury par yield in basis points \citep{treasurydata}, the second the log return of the US stock market in percent \citep{frenchdata}. The data are real. Their standard deviations are \SdY\ basis points and \SdR\%. The notebook \texttt{week06\_case\_study.ipynb} produces all results below. A bond price falls when its yield rises, so a \emph{negative} correlation between yields and stocks means that bonds and stocks move together.
+
+\subsection{The constant VAR}
+
+In a constant VAR with one lag, last week's change in yields does not predict stock returns ($p$-value \ConstP), and the equation for stocks explains \ConstRsq\% of their variance. This is expected in liquid markets. The relation is found within the week. With the yield ordered first, a rise in the yield by one standard deviation goes with a stock return of $+\ConstImp$\%. The average over 36 years thus contradicts the assumption of the allocator. By Week 3, an average over different regimes may describe none of them.
+
+\subsection{The changing response}
+
+We estimate the TVP-VAR with $\lambda=0.99$ and $\kappa=0.97$. The first three years are the training sample, which leaves \NumWeeks\ weeks from January 1993. The largest eigenvalue of $\hat A_{1,t}$ is \MaxEig\ in absolute value, so the system is stable in every week.
+
+\Cref{fig:link} shows three periods. In the 1990s the response was negative: on average $\ImpNineSeven$\% in 1997. It changed sign around 1998 and was positive for more than twenty years, with $+\ImpOneTwo$\% in 2012. In 2022 it became negative again and was $\ImpTwoFour$\% in 2024. For a rise of ten basis points, a shock of fixed size, the average reactions were $\TenNineSeven$\%, $+\TenOneTwo$\% and $\TenTwoFour$\% in these three years. The estimated correlation ranged from $\CorrMin$ (\CorrMinDate) to $+\CorrMax$ (\CorrMaxDate). These movements are far larger than those that a constant correlation produces by chance (\cref{tab:corr}). In October 2026 the correlation is $\CorrLast$ with an interval from $\CorrLastLo$ to $\CorrLastHi$: at present, the sign is not known.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_link.pdf}
+\caption{Top: correlation between the errors of the yield and stock equations with 95\% interval \eqref{eq:secorr}. Bottom: response of stocks in the same week to a one-standard-deviation rise in the 10-year yield. Dashed: constant VAR. Sources of the data: \citet{treasurydata}, \citet{frenchdata}.}\label{fig:link}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Correlation of weekly yield changes and stock returns by period. The periods were chosen after inspecting \cref{fig:link}, so the intervals are descriptive.}\label{tab:periods}
+\input{tables/case_periods.tex}
+\end{table}
+
+\Cref{fig:caseirf} shows the complete responses at three dates with simulated intervals. In June 1997, a rise in the yield by ten basis points went with an immediate stock return of $\RespA$\% (90\% interval from $\RespALo$ to $\RespAHi$). In June 2012 the value was $+\RespB$\% ($\RespBLo$ to $\RespBHi$), and in June 2024 $\RespC$\% ($\RespCLo$ to $\RespCHi$). After the first week, the responses hardly change: the reaction of stocks is complete within the week, while the uncertainty increases with the horizon.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/case_irf.pdf}
+\caption{Cumulative response of stocks to a rise in the 10-year yield by ten basis points at three dates, with simulated 90\% intervals.}\label{fig:caseirf}
+\end{figure}
+
+\Cref{tab:periods} confirms the result without any forgetting factor. The correlations of the three periods have different signs, and their intervals do not overlap between the second period and the others.
+
+\subsection{Shocks or transmission?}
+
+\Cref{fig:sources} shows the cumulative response of stocks after four weeks to a rise in the yield by ten basis points and its two sources from \eqref{eq:counter}. The series with a changing covariance matrix and constant coefficients follows the complete response closely (correlation \CorSig). Its standard deviation over time is \SdSig, compared with \SdBoth\ for the complete response and \SdCoef\ for changing coefficients alone. The lagged effect of yields on stocks is not significantly different from zero in any week. What changed is the way in which news moves both markets in the same week, not the reaction of stocks to past changes in yields.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/case_sources.pdf}
+\caption{Cumulative response of stocks after four weeks to a rise in the 10-year yield by ten basis points: complete response and the two counterfactual series.}\label{fig:sources}
+\end{figure}
+
+\subsection{Is the result robust?}
+
+\Cref{tab:casetuning} compares nine pairs of factors. The best pair is $\lambda=\BestLam$ and $\kappa=\BestKap$: constant coefficients and a covariance matrix that changes quickly. The data thus reject the drift in the coefficients that the main model allowed, in agreement with the previous section. The estimated correlation is almost the same with both pairs (correlation of \CorrBest\ between the two series).
+
+\begin{table}[H]
+\centering\small
+\caption{Sum of log predictive likelihoods relative to the best pair, January 1993 to October 2026.}\label{tab:casetuning}
+\input{tables/case_tuning.tex}
+\end{table}
+
+Two simpler models are worse. A model without any decay loses \FixedLoss\ log points, mainly because it ignores changes in volatility. A model with changing variances and a constant correlation loses \CccLoss\ points. The change in the correlation is therefore useful for prediction and not only visible in a plot. If stocks are ordered first, the question becomes how the yield reacts to a stock shock. The answers have the same signs: $\RevNineSeven$ basis points in 1997, $+\RevOneTwo$ in 2012 and $\RevTwoFour$ in 2024.
+
+\subsection{Interpretation}
+
+The assumption of the allocator was correct in the 1990s and after 2021, and wrong in the more than twenty years between. The shock is not structural, and the model does not explain why the sign changed. A yield can rise because investors expect more growth, which is good for stocks, or because they expect more inflation or tighter monetary policy, which is usually bad for them. \citet{campbell2017} relate the changing risk of nominal bonds to the changing relation between inflation and the real economy. \citet{baele2010} find that economic fundamentals explain only a small part of the comovement and give more weight to liquidity. \citet{connolly2005} link it to uncertainty in the stock market. Our estimates are consistent with a changing mix of such causes but cannot distinguish between them.
+
+The consequences for a portfolio are considerable. Consider 60\% stocks and 40\% bonds that lose 0.08\% for each basis point. With the covariance matrix of 2012, its annual volatility is \PortOneTwo\%, compared with \PortZeroOneTwo\% if yields and stocks were uncorrelated: bonds protected the portfolio. With that of 2024, volatility is \PortTwoFour\% instead of \PortZeroTwoFour\%: bonds added to its risk. An allocation based on the average of the last thirty years relies on a protection that was absent in both the first and the last part of the sample.
+
+The analysis also shows a limit of this week's method. Most of the movement lies in $\hat\Sigma_t$, which we estimated with a simple EWMA. The next two weeks treat models that are designed for changing covariances and correlations.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item What would the allocator have concluded from the constant VAR, and when would this conclusion have been most costly?
+  \item Which mix of news about growth, inflation and monetary policy could explain each of the three periods? Which additional data would test your answer?
+  \item The best model has constant coefficients and a changing covariance matrix. Is a TVP-VAR then the right tool for this question?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

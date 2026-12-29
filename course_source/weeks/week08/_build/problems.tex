@@ -1,0 +1,44 @@
+\problem{Decomposing the likelihood}{Chapters 1 and 3}{W8.1}{45 min}
+Consider $N$ assets with $\boldsymbol\varepsilon_t\,|\,\text{past}\sim N(\mathbf 0,H_t)$ and $H_t=D_tC_tD_t$, where $D_t$ is the diagonal matrix of volatilities.
+\begin{parts}
+  \item Show that $H_t$ is positive definite if and only if $C_t$ is, provided that all volatilities are positive.
+  \item Starting from the multivariate normal density, derive the decomposition $\ell=\ell_V+\ell_C$ of the log-likelihood. Show that $\ell_V$ is a sum of univariate GARCH log-likelihoods.
+  \item For $N=2$, write one term of $\ell_C$ as a function of $\rho_t$, $z_{1t}$ and $z_{2t}$. Show that for constant $\rho$ and residuals with $\frac1T\sum z_{it}^2=1$, the maximum of $\ell_C$ is at $\hat\rho=\frac1T\sum z_{1t}z_{2t}$, and that $\hat\ell_C=-\frac T2\ln(1-\hat\rho^2)$.
+  \item Explain why a separate maximisation of $\ell_V$ and $\ell_C$ does not give the maximum of $\ell$.
+\end{parts}
+
+\problem{One step of a DCC model}{Chapters 2 and 4}{W8.2}{35 min}
+A DCC model for a bank and the market has $a=0.04$, $b=0.94$ and $\bar q_{12}=0.4$ (with ones on the diagonal of $\bar Q$). The last matrix $Q_{t-1}$ has $q_{11}=0.95$, $q_{12}=0.50$ and $q_{22}=1.20$. The last standardised residuals are $z_1=2.5$ (bank) and $z_2=-1.5$ (market). The volatilities for day $t$ are 1.5\% and 0.8\%.
+\begin{parts}
+  \item Compute $Q_t$ and the conditional correlation. Compare with the correlation of the day before.
+  \item Compute the covariance and the hedge ratio of the bank with respect to the market, before (with the same volatilities) and after the update.
+  \item Compute the forecast of the correlation for day $t+19$ and the half-life of a deviation.
+  \item A colleague uses $q_{12,t}$ directly as the correlation. How large is the error, and why can it be larger in other cases?
+\end{parts}
+
+\problem{DCC in Excel for two assets}{Chapters 2 and 3}{W8.2}{55 min}
+Sheet \sheet{P3\_dcc} contains the standardised GARCH residuals of daily US stock returns (\texttt{z\_s}) and 10-year Treasury bond returns (\texttt{z\_b}) from January 2019 to October 2026. They are estimates based on real data.
+\begin{parts}
+  \item Compute the sample second moments $\bar q_{11}$, $\bar q_{12}$, $\bar q_{22}$ and the CCC correlation. Compute $\ell_C$ for the CCC model.
+  \item Build the recursion for $Q_t$ in three columns, starting with $Q_1=\bar Q$, and compute $\rho_t$ and the terms of $\ell_C$. Check: for $a=0.05$ and $b=0.90$, $\ell_C=\SolThreeChk$.
+  \item Estimate $a$ and $b$ with Solver. Test the hypothesis of a constant correlation.
+  \item Plot $\rho_t$. Report its lowest and highest value and the yearly averages for 2019, 2020, 2022 and 2026. What does the CCC model hide?
+\end{parts}
+
+\problem{Minimum-variance weights}{Chapter 4}{W8.3}{40 min}
+Sheet \sheet{P4\_hedge} contains daily returns of US stocks and Treasury bonds from January 2008 to October 2026 and covariance forecasts from three models: CCC, DCC and diagonal BEKK. The forecasts use only data up to the previous day, with parameters estimated up to December 2007. CCC and DCC share the same variances.
+\begin{parts}
+  \item Compute the daily weight of stocks in the minimum-variance portfolio for each model.
+  \item Compute the portfolio returns and their annualised volatility, $\sqrt{252\,\overline{r_p^2}}$, for the whole period, for 2008 to 2020 and for 2021 to 2026.
+  \item Test whether the average squared returns of the CCC and DCC portfolios differ. Use the simple $t$ statistic of the daily difference. Why are Newey-West standard errors preferable?
+  \item The weight of stocks in the DCC portfolio is sometimes negative. When does this happen, and what would a fund that cannot sell short do?
+\end{parts}
+
+\problem{Which model for which purpose?}{Chapters 1 and 4}{W8.3}{25 min}
+For each task, choose between a full BEKK, a CCC and a DCC model. Justify the choice and name one weakness of it. (At most 60 words per task.)
+\begin{parts}
+  \item A central bank asks whether volatility in the government bond market affects the volatility of the stock market on the following day.
+  \item An asset manager needs a covariance matrix of 60 stocks every evening for the calculation of portfolio risk. Correlations are known to rise in crises.
+  \item A small bank reports the risk of a portfolio of two currencies. A regression test on ten years of data does not reject a constant correlation.
+  \item A researcher finds that the sample correlation of two stock markets was 0.45 in calm periods and 0.70 in a crisis, and concludes that a DCC model is required. Is this conclusion valid?
+\end{parts}

@@ -1,0 +1,445 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{Week 5}{Lecture notes}
+
+\title{\textbf{Week 5: Time-Varying Parameter Models I: Univariate}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W5.\arabic*,leftmargin=3.2em]
+  \item Formulate a time-varying parameter regression as a state-space model and derive its filter (Bloom: Analyse; serves CLO3).
+  \item Estimate a time-varying regression and autoregression by maximum likelihood (Bloom: Apply; serves CLO2 and CLO3).
+  \item Compare rolling, break and time-varying estimates and choose between them (Bloom: Evaluate; serves CLO2).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+Week 3 showed that a regression coefficient can change over time and that neither rolling windows nor breaks describe a gradual change well. Week 4 showed how to estimate an unobserved quantity with the Kalman filter. This week combines the two: the coefficients of a regression become the unobserved state. We also use the exponentially weighted moving average (EWMA) of Empirical Methods in Finance I (EMiF I, Week 8).
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the new symbols. As in Week 4, $\hat\beta_{t|s}$ and $P_{t|s}$ are the mean and variance of the coefficients given the observations up to period $s$.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 5.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Domain \\
+\midrule
+$\beta_t$ & Coefficients in period $t$, the state & $k\times1$ \\
+$x_t$ & Regressors, known in period $t$ & $k\times1$ \\
+$\eta_t$, $Q$ & Shocks to the coefficients and their covariance matrix & $k\times1$, $k\times k$ \\
+$\sigma_\eta$ & Standard deviation of the shock to a single slope & $\sigma_\eta\ge0$ \\
+$\sigma_\varepsilon^2$, $h_t$ & Error variance; relative error variance in period $t$ & positive \\
+$LR$ & Likelihood ratio statistic for constant coefficients & $LR\ge0$ \\
+$\lambda$ & Forgetting factor & $0<\lambda\le1$ \\
+$w_{\text{eff}}$ & Effective window $1/(1-\lambda)$ & periods \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Coefficients that move}\label{sec:model}
+
+This chapter defines a regression whose coefficients change in every period and explains what the assumption of a random walk implies.
+
+\subsection{The model}
+
+\begin{definition}[Time-varying parameter regression]\label{def:tvp}
+\begin{align}
+  y_t &= x_t'\beta_t+\varepsilon_t, & \varepsilon_t&\sim N(0,\sigma_\varepsilon^2), \label{eq:obs}\\
+  \beta_t &= \beta_{t-1}+\eta_t, & \eta_t&\sim N(0,Q). \label{eq:state}
+\end{align}
+The disturbances $\varepsilon_t$ and $\eta_t$ are independent over time and of each other.
+\end{definition}
+
+We call this a TVP regression. It is the general state-space model of Week 4 with state $\beta_t$, observation matrix $Z_t=x_t'$ and transition matrix $I_k$. Three known models are special cases. With $Q=0$ the coefficients are constant, and the model is the ordinary regression. With $x_t=1$ it is the local level model. With a diagonal $Q$ that contains a zero, one coefficient is constant while the others move.
+
+\subsection{What the random walk assumes}
+
+By \eqref{eq:state}, $\beta_{t+h}=\beta_t+\eta_{t+1}+\dots+\eta_{t+h}$. For a single slope,
+\begin{equation}\label{eq:spread}
+  \E(\beta_{t+h}\,|\,\beta_t)=\beta_t, \qquad \Var(\beta_{t+h}\,|\,\beta_t)=h\,\sigma_\eta^2 .
+\end{equation}
+The first property states that the direction of future changes is unknown. The second states that changes are permanent and accumulate. A useful way to judge a value of $\sigma_\eta$ is to express it over a longer horizon. A monthly value of $0.05$ corresponds to a standard deviation of $0.05\sqrt{12}=0.17$ after one year and of $0.55$ after ten years.
+
+The random walk is not a claim that a beta can grow without limit. It is a flexible approximation when we do not know when or in which direction a coefficient will change. It is unsuitable for forecasts of the coefficient over long horizons, where a return to a mean is more plausible (Week 4, Chapter 4).
+
+\subsection{Other laws of motion}
+
+The random walk is one of several ways to let a coefficient change. \Cref{tab:laws} compares them. In a \emph{conditional} model, the coefficient is a function of an observed variable $z_{t-1}$, for example the interest rate or the dividend-price ratio \citep{ferson1996}. Inserting $\beta_t=b_0+b_1z_{t-1}$ gives
+\begin{equation}\label{eq:cond}
+  y_t=\alpha+b_0x_t+b_1(z_{t-1}x_t)+\varepsilon_t ,
+\end{equation}
+an ordinary regression with an interaction term. It explains why the coefficient moves, but only if the right variable is included. The random walk needs no such variable and gives no explanation. The two can be combined: a random-walk coefficient that remains almost constant after the interaction term is added supports the conditional model.
+
+\begin{table}[H]
+\centering\small
+\caption{Four descriptions of a changing coefficient.}\label{tab:laws}
+\begin{tabularx}{\linewidth}{@{}lXXl@{}}
+\toprule
+Model & Assumption about the change & Main weakness & Week \\
+\midrule
+Breaks & Rare and sudden & Poor for gradual change; dates uncertain & 3 \\
+Random walk & In every period, permanent, direction unknown & No explanation; intervals widen quickly & 5 \\
+Mean reversion & In every period, temporary & Needs a stable long-run mean & 4 \\
+Conditional & Driven by an observed variable & Wrong if the variable is wrong & 5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Drift or volatility?}
+
+Drift in the coefficients has a second effect. Suppose that $\beta_{t-1}$ is known. Then $y_t=x_t\beta_{t-1}+(x_t\eta_t+\varepsilon_t)$, and the error in parentheses has the variance
+\begin{equation}\label{eq:hetero}
+  \Var(x_t\eta_t+\varepsilon_t\,|\,x_t)=\sigma_\varepsilon^2+x_t^2\sigma_\eta^2 .
+\end{equation}
+
+\begin{keyresult}[Key result 1.1: drift resembles changing volatility]
+A drifting slope produces errors whose variance increases with $x_t^2$. In a regression with constant coefficients, drift therefore appears as heteroskedasticity, and heteroskedasticity can be mistaken for drift.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+In financial data, months with a large market return are also months with large errors for other reasons, because volatility is common to many assets. A model that allows drift but keeps $\sigma_\varepsilon^2$ constant has only one way to explain these errors: it moves the coefficient. Chapter 3 shows how to protect the conclusions against this mistake.
+
+\subsection{A time-varying autoregression}
+
+The regressors may include past values of $y_t$. The TVP autoregression of order one, TVP-AR(1), is
+\begin{equation}\label{eq:tvpar}
+  y_t=c_t+\phi_t\,y_{t-1}+\varepsilon_t, \qquad \beta_t=(c_t,\ \phi_t)', \quad x_t=(1,\ y_{t-1})' .
+\end{equation}
+The filter remains valid because $y_{t-1}$ is known in period $t$. The persistence of a series can then change over time, and so can the level to which it returns, which is $c_t/(1-\phi_t)$ if the coefficients stayed at their current values. The random walk does not prevent $\phi_t$ from exceeding one. An estimate above one should be read as evidence of high persistence in this period and not extrapolated.
+
+\begin{illustration}
+Let $\beta_0=1$, and let the shocks be $\eta=(0.1,\,-0.2,\,0.3)$. The path of the slope is $\beta_1=1.1$, $\beta_2=0.9$ and $\beta_3=1.2$. With $x=(2,\,-1,\,3)$ and $\varepsilon=(0.5,\,0,\,-1)$, the data are $y_1=2.2+0.5=2.7$, $y_2=-0.9$ and $y_3=3.6-1=2.6$. An OLS regression through the origin gives $(2\times2.7+0.9+3\times2.6)/(4+1+9)=14.1/14=1.01$. This is a value between the three slopes and shows no sign of the change.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Which belief about the future of $\beta_t$ does a random walk express? (b) The monthly standard deviation $\sigma_\eta$ is $0.07$. How far can beta plausibly move in five years?
+\end{checkpoint}
+
+% =====================================================================
+\section{Filtering a regression}\label{sec:filter}
+
+Chapter 1 defined the model. This chapter applies the Kalman filter to it and shows which observations are informative about the coefficients. The variances are taken as known.
+
+\subsection{The recursion}
+
+We insert $Z_t=x_t'$ and a transition matrix equal to $I_k$ into the general filter of Week 4 (Key result 4.1). The prediction of the coefficients is their last estimate, $\hat\beta_{t|t-1}=\hat\beta_{t-1|t-1}$.
+
+\begin{keyresult}[Key result 2.1: filter for a TVP regression]
+\begin{align}
+  P_{t|t-1} &= P_{t-1|t-1}+Q, \label{eq:pred}\\
+  v_t &= y_t-x_t'\hat\beta_{t-1|t-1}, \qquad F_t=x_t'P_{t|t-1}x_t+\sigma_\varepsilon^2, \label{eq:err}\\
+  \hat\beta_{t|t} &= \hat\beta_{t-1|t-1}+\frac{P_{t|t-1}x_t}{F_t}\,v_t, \qquad P_{t|t}=P_{t|t-1}-\frac{P_{t|t-1}x_tx_t'P_{t|t-1}}{F_t} . \label{eq:upd}
+\end{align}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The coefficients move in the direction that would have reduced the last prediction error. The size of the step depends on three quantities: the error $v_t$, the uncertainty $P_{t|t-1}$ about the coefficients, and the regressor $x_t$. A single observation updates all $k$ coefficients. The covariances in $P_{t|t-1}$ determine how the error is divided among them.
+
+\subsection{Which observations are informative?}
+
+The role of $x_t$ is clearest for one slope. The change of the estimate is
+\begin{equation}\label{eq:step}
+  \hat\beta_{t|t}-\hat\beta_{t-1|t-1}=\frac{P_{t|t-1}\,x_t}{P_{t|t-1}\,x_t^2+\sigma_\varepsilon^2}\,v_t .
+\end{equation}
+If $x_t=0$, the estimate does not change, whatever the value of $y_t$. For small $|x_t|$, almost all of the error is attributed to $\varepsilon_t$. The factor in front of $v_t$ is largest at $|x_t|=\sigma_\varepsilon/\sqrt{P_{t|t-1}}$. For the beta of a share, months with a large market movement are thus the months that inform us about beta. A calm year teaches little.
+
+The same conclusion follows from the precision. As in Week 4, the inverse of the variance increases by the information in the new observation,
+\begin{equation}\label{eq:info}
+  P_{t|t}^{-1}=P_{t|t-1}^{-1}+\frac{x_tx_t'}{\sigma_\varepsilon^2}, \qquad
+  P_{t|t}^{-1}\hat\beta_{t|t}=P_{t|t-1}^{-1}\hat\beta_{t-1|t-1}+\frac{x_ty_t}{\sigma_\varepsilon^2} .
+\end{equation}
+To verify the first equation for one slope, invert $P_{t|t}=P_{t|t-1}\sigma_\varepsilon^2/F_t$, which gives $F_t/(P_{t|t-1}\sigma_\varepsilon^2)=1/P_{t|t-1}+x_t^2/\sigma_\varepsilon^2$. For the second, multiply \eqref{eq:step} by $P_{t|t}^{-1}$ and use $P_{t|t-1}/F_t=P_{t|t}/\sigma_\varepsilon^2$.
+
+\subsection{Recursive least squares}
+
+With $Q=0$ no uncertainty is added between observations, so $P_{t|t-1}=P_{t-1|t-1}$. Starting without information, $P_{0|0}^{-1}=0$, we can sum \eqref{eq:info} over time.
+
+\begin{keyresult}[Key result 2.2: OLS as a special case]
+If $Q=0$ and the initial variance is infinite,
+\begin{equation}\label{eq:rls}
+  \hat\beta_{t|t}=\Big(\sum_{s=1}^{t}x_sx_s'\Big)^{-1}\sum_{s=1}^{t}x_sy_s, \qquad P_{t|t}=\sigma_\varepsilon^2\Big(\sum_{s=1}^{t}x_sx_s'\Big)^{-1} .
+\end{equation}
+The filter gives the OLS estimate from the data up to period $t$ and its variance.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Recursive least squares is OLS with an expanding window. As the sample grows, $P_{t|t}$ falls towards zero, and new observations change the estimate less and less. A regression with constant coefficients becomes insensitive to change precisely when it has seen much data. With $Q>0$, the variance is increased in every period by \eqref{eq:pred}, so $P_{t|t}$ never reaches zero and the filter continues to learn.
+
+\subsection{Filtered and smoothed coefficients}
+
+The smoother of Week 4 applies without change. With $J_t=P_{t|t}P_{t+1|t}^{-1}$,
+\begin{equation}\label{eq:smooth}
+  \hat\beta_{t|T}=\hat\beta_{t|t}+J_t\big(\hat\beta_{t+1|T}-\hat\beta_{t|t}\big), \qquad
+  P_{t|T}=P_{t|t}+J_t\big(P_{t+1|T}-P_{t+1|t}\big)J_t' .
+\end{equation}
+The distinction between them is essential in applications. The smoothed path describes the history of the coefficient. The filtered value $\hat\beta_{t-1|t-1}$ is the one that could have been used for a decision in period $t$.
+
+\begin{illustration}\label{ill:two}
+Let $\hat\beta_{0|0}=1$, $P_{0|0}=0.04$, $Q=0.01$ and $\sigma_\varepsilon^2=4$. In the first period $x_1=5$ and $y_1=7$. Then $P_{1|0}=0.05$, $v_1=2$, $F_1=25\times0.05+4=5.25$ and the gain is $0.05\times5/5.25=0.048$. The estimate rises to $1+0.048\times2=1.095$, with $P_{1|1}=0.0381$.
+
+In the second period $x_2=0.5$ and $y_2=2.5$. The error, $v_2=2.5-0.5\times1.095=1.95$, is almost as large. Now $P_{2|1}=0.0481$, $F_2=4.012$ and the gain is only $0.006$. The estimate rises to $1.107$. Two surprises of nearly the same size have effects of $0.095$ and $0.012$. After the second, the variance is $0.0480$, higher than before: the information in the observation was smaller than the uncertainty added by $Q$.
+\end{illustration}
+
+\begin{illustration}
+A regression has a constant alpha and a drifting beta. The last estimates are $(0,\,1)'$, and the predicted variances are $P_{t|t-1}=\operatorname{diag}(0.10,\,0.05)$ with $\sigma_\varepsilon^2=4$. The market falls by 5\% and the share by 8\%, so $x_t=(1,\,-5)'$ and $y_t=-8$. The error is $v_t=-3$ with $F_t=0.10+25\times0.05+4=5.35$. The gain vector is $(0.10,\,-0.25)'/5.35=(0.019,\,-0.047)'$. Alpha falls to $-0.056$ and beta rises to $1.140$. Of the variance of the error, $1.25/5.35=23\%$ is due to uncertainty about beta, 2\% to alpha and 75\% to $\varepsilon_t$. The two estimates become correlated: $P_{t|t}$ has the covariance $0.10\times0.25/5.35=0.005$. If alpha was in fact higher than estimated, the poor return must be explained by a higher beta.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why does a month with a market return of zero not change the estimated beta? What happens to its variance? (b) Why does recursive least squares react slowly to a break that occurs late in the sample?
+\end{checkpoint}
+
+% =====================================================================
+\section{Estimating the variances}\label{sec:ml}
+
+The filter needs $\sigma_\varepsilon^2$ and $Q$. This chapter estimates them, tests whether the coefficients are constant, and deals with changing volatility.
+
+\subsection{Likelihood}
+
+The prediction-error decomposition of Week 4 applies directly. With $k$ coefficients and no prior information, the first $k$ observations determine the starting values and are left out:
+\begin{equation}\label{eq:loglik}
+  \ell(\sigma_\varepsilon^2,Q)=-\frac12\sum_{t=k+1}^{T}\Big[\ln(2\pi F_t)+\frac{v_t^2}{F_t}\Big] .
+\end{equation}
+A full matrix $Q$ has $k(k+1)/2$ elements, which is demanding even for a few regressors. In practice $Q$ is taken as diagonal, so that each coefficient has its own variance.
+
+\subsection{Testing for constant coefficients}
+
+The hypothesis $H_0:\sigma_\eta=0$ is tested by comparing the maximised likelihood with that of the constant model:
+\begin{equation}\label{eq:lr}
+  LR=2\big[\ell(\hat\sigma_\varepsilon^2,\hat\sigma_\eta^2)-\ell(\tilde\sigma_\varepsilon^2,0)\big] .
+\end{equation}
+The usual theory gives a $\chi^2_1$ distribution with a 5\% critical value of 3.84. It requires that the parameter can deviate from the hypothesis in both directions. A variance cannot be negative, so $\sigma_\eta=0$ lies on the boundary of the possible values. In about two thirds of samples from a constant model, the estimate is exactly zero and $LR=0$. The remaining values are also smaller than those of a $\chi^2_1$ variable.
+
+\begin{table}[H]
+\centering\small
+\caption{Likelihood ratio test for one constant slope: critical values, share of samples in which $\hat\sigma_\eta$ is zero, and power. One regressor with standard deviation 4.5, error with standard deviation 3.5, no constant. 10,000 samples per cell. Simulated data.}\label{tab:lr}
+\input{tables/theory_lr.tex}
+\end{table}
+
+\begin{keyresult}[Key result 3.1: test for a constant slope]
+Reject $H_0:\sigma_\eta=0$ at the 5\% level if $LR$ exceeds about 1.95, provided that the errors are normal with constant variance (\cref{tab:lr}). Otherwise, simulate the critical value from a constant model that preserves the changes in volatility.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+The $\chi^2_1$ value of 3.84 would reject too rarely. The opposite error arises when volatility changes. By Key result 1.1, months of high volatility look like drift, and the statistic becomes too large under $H_0$. The fixed-regressor bootstrap of Week 3 solves both problems: keep the regressors, generate $y_t^*=x_t'\hat\beta+\hat\varepsilon_t z_t$ with $z_t\sim N(0,1)$, and compute $LR$ for each artificial sample.
+
+\subsection{The estimate zero}
+
+\Cref{tab:lr} also shows that $\hat\sigma_\eta=0$ is common when the slope does move. With $\sigma_\eta=0.02$ per month, which means a standard deviation of $0.22$ after ten years, the estimate is zero in \ZeroSmall\ of samples with 120 observations and still in \ZeroSmallLong\ with 480. This is the pile-up problem of Week 4. A zero estimate states that the data contain no clear evidence of drift. It does not state that the coefficient is constant. \citet{stock1998} develop estimates of the variance that are correct in the median. A simple alternative is to report results for several plausible values of $\sigma_\eta$.
+
+\subsection{Changing volatility}
+
+The filter accepts a different error variance in every period, as long as it is known in advance. We write $\Var(\varepsilon_t)=\sigma_\varepsilon^2h_t$, where $h_t$ is computed from past squared prediction errors with the EWMA of EMiF I:
+\begin{equation}\label{eq:ewma}
+  h_t=\delta\,h_{t-1}+(1-\delta)\,v_{t-1}^2 ,
+\end{equation}
+divided by its average, with $\delta=0.94$. Then $F_t=x_t'P_{t|t-1}x_t+\sigma_\varepsilon^2h_t$ replaces the variance in \eqref{eq:err}. An error of 10\% is now a strong signal in a calm period and a weak one in a crisis. The procedure has two steps: estimate the model with constant variance, compute $h_t$ from its errors, and estimate again. A joint model for coefficients and volatility follows in Week 6.
+
+\subsection{Changes in persistence and changes in the mean}
+
+The TVP-AR \eqref{eq:tvpar} raises a further question of interpretation. Suppose that the persistence of a series is constant but its mean shifts once. After the shift, all observations lie on one side of the old mean. A model with constant coefficients can explain this only by a high persistence. \Cref{fig:ar} (right) shows the consequence for a true persistence of $0.5$: OLS gives \ArOls\ on average. The time-varying estimate is correct before the shift, apart from a small downward bias, then rises to \ArPeak\ and needs more than a hundred periods to return.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_ar.pdf}
+\caption{Estimated persistence in an autoregression with constant, discounted estimates with $\lambda=0.97$ (Chapter 4). Average over 3,000 samples. Left: the persistence changes. Right: only the mean changes. Simulated data.}\label{fig:ar}
+\end{figure}
+
+A temporary rise of $\hat\phi_t$ can thus have two causes. The estimated constant helps to separate them. If the mean has shifted, $\hat c_t$ and $\hat\phi_t$ move together at first, and $\hat\phi_t$ then returns to its old value. If the persistence has changed, $\hat\phi_t$ remains at its new level (\cref{fig:ar}, left). A plot of all coefficients is therefore more informative than a plot of $\hat\phi_t$ alone. The same caution applies to any regression in which one coefficient is allowed to move and another one, which also changes, is held constant.
+
+\begin{illustration}
+A TVP regression with one slope and $T=480$ has a maximised log-likelihood of $-610.9$. With $\sigma_\eta=0$ the value is $-612.4$. Then $LR=2\times1.5=3.0$. The $\chi^2_1$ value 3.84 would not reject. The correct value for normal errors with constant variance is \CritMid, so constancy is rejected at 5\%. If a bootstrap that preserves changes in volatility gives a critical value of $5.2$, constancy is again not rejected, and this last result is the most reliable one.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why does $\hat\sigma_\eta=0$ not prove that $\beta$ is constant? (b) Explain in words why a crisis with volatile errors raises the $LR$ statistic even if beta is constant.
+\end{checkpoint}
+
+% =====================================================================
+\section{Forgetting factors and model choice}\label{sec:forget}
+
+Maximum likelihood becomes difficult when there are many coefficients. This chapter replaces $Q$ by a single number and compares the available methods.
+
+\subsection{Discounting old observations}
+
+A simple way to follow a changing coefficient is weighted least squares with geometrically declining weights:
+\begin{equation}\label{eq:wls}
+  \hat\beta_t(\lambda)=\arg\min_{b}\sum_{s=1}^{t}\lambda^{t-s}(y_s-x_s'b)^2=\Big(\sum_{s=1}^{t}\lambda^{t-s}x_sx_s'\Big)^{-1}\sum_{s=1}^{t}\lambda^{t-s}x_sy_s .
+\end{equation}
+Let $A_t=\sum_{s\le t}\lambda^{t-s}x_sx_s'$. Then $A_t=\lambda A_{t-1}+x_tx_t'$. Comparing this with \eqref{eq:info} and $P_{t|t}=\sigma_\varepsilon^2A_t^{-1}$ gives $P_{t|t}^{-1}=\lambda P_{t-1|t-1}^{-1}+x_tx_t'/\sigma_\varepsilon^2$. The filter performs exactly this calculation if the prediction step \eqref{eq:pred} is replaced.
+
+\begin{keyresult}[Key result 4.1: filter with a forgetting factor]
+Replace \eqref{eq:pred} by
+\begin{equation}\label{eq:forget}
+  P_{t|t-1}=\frac1\lambda\,P_{t-1|t-1}, \qquad 0<\lambda\le1 .
+\end{equation}
+The filter then computes the weighted least squares estimate \eqref{eq:wls}. The weights sum to the effective window $w_{\text{eff}}=1/(1-\lambda)$.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Uncertainty grows by a constant percentage per period instead of by a constant amount. This corresponds to a matrix $Q_t=(\lambda^{-1}-1)P_{t-1|t-1}$ that changes over time. One number replaces all elements of $Q$, so no numerical search is needed, and the method works for any number of coefficients \citep{koop2013}. With $\lambda=1$ we obtain recursive least squares. The restriction has a cost: all coefficients are assumed to drift, each in proportion to its own uncertainty, even if some are constant.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/theory_weights.pdf}
+\caption{Weights of past observations for three forgetting factors and for a rolling window of 60 periods.}\label{fig:weights}
+\end{figure}
+
+\Cref{fig:weights} compares the weights with those of a rolling window. A rolling window gives full weight to an observation that is 60 periods old and none to one that is 61 periods old. When a crisis leaves the window, the estimate jumps without any new information. Forgetting avoids this.
+
+\subsection{Which \texorpdfstring{$\lambda$}{lambda}?}
+
+To compare $\lambda$ with $\sigma_\eta$, consider one slope and a regressor with $x_t^2\approx\sigma_x^2$. In the steady state, the weight of a new observation is $1-\lambda$ under forgetting and $K_\infty$ in the local level model of Week 4, with signal-to-noise ratio $q=\sigma_\eta^2\sigma_x^2/\sigma_\varepsilon^2$. Setting $K_\infty=1-\lambda$ and using $q=K_\infty^2/(1-K_\infty)$,
+\begin{equation}\label{eq:link}
+  \sigma_\eta\approx\frac{1-\lambda}{\sqrt\lambda}\,\frac{\sigma_\varepsilon}{\sigma_x} .
+\end{equation}
+With $\sigma_\varepsilon/\sigma_x=3.5/4.5$, typical of an industry and the market, $\lambda=0.98$ corresponds to $\sigma_\eta=0.016$ per month and $\lambda=0.95$ to $0.040$. A value of $\lambda=0.90$ corresponds to $0.082$, more than a beta normally moves. Values between 0.95 and 0.99 are therefore reasonable for monthly data.
+
+\subsection{Comparing models by their predictions}
+
+A TVP model always fits the past at least as well as a constant model, because it contains it. A fair comparison uses predictions of $y_t$ made with data up to $t-1$. The simplest measure is the root mean squared error. A more complete one evaluates the whole predicted distribution. If the model predicts a normal distribution with mean $\hat y_{t|t-1}$ and variance $F_t$, the log score is
+\begin{equation}\label{eq:score}
+  S=\sum_{t}\ln p(y_t\,|\,Y_{t-1})=-\frac12\sum_{t}\Big[\ln(2\pi F_t)+\frac{(y_t-\hat y_{t|t-1})^2}{F_t}\Big] .
+\end{equation}
+It has the same form as the likelihood. The difference is that the parameters must also be estimated with data up to $t-1$. Then additional flexibility is not rewarded automatically: a coefficient that follows the noise produces worse predictions. The mean difference of the scores of two models can be tested with a $t$ statistic with Newey-West standard errors (EMiF I, Week 3).
+
+\subsection{Which method for which change?}
+
+\Cref{tab:methods} compares the methods when the truth is known. Three conclusions follow. If the slope is constant, all past data are best, but the filter loses little because it often estimates $\sigma_\eta\approx0$. A window of 60 or a fixed $\lambda$ pays the price of a flexibility that is not needed. If the slope drifts, the filter is best, because it adapts its memory to the data; the advantage is small for slow drift and large for fast drift. If there is a single break, the filter performs almost as well as the best method, although its assumption is wrong (see also \cref{fig:paths}, right).
+
+\begin{table}[H]
+\centering\small
+\caption{Root mean squared error of the estimated slope in real time, second half of samples with $T=480$. The variances of the Kalman filter are estimated on the complete sample. Lowest value in bold. 2,000 samples per row. Simulated data.}\label{tab:methods}
+\input{tables/theory_methods.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_paths.pdf}
+\caption{True slope, 60-period rolling estimate, and filtered slope with 95\% interval, for a random walk and for a single break. Simulated data.}\label{fig:paths}
+\end{figure}
+
+\begin{illustration}
+The effective windows for $\lambda=0.95$, $0.98$ and $0.99$ are 20, 50 and 100 periods. The weight falls to one half after $\ln0.5/\ln\lambda=13.5$, $34.3$ and $69.0$ periods. For a coefficient estimated with $P_{t-1|t-1}=0.03$, the choice $\lambda=0.98$ adds $0.03\,(1/0.98-1)=0.0006$ to the variance, which equals a shock with a standard deviation of $0.025$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Which value of $\lambda$ gives recursive least squares? (b) A TVP model has a higher likelihood than a constant model in the full sample but a lower log score. How can both be true?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+TVP regression with random-walk coefficients & \eqref{eq:obs}, \eqref{eq:state} \\
+Conditional model with an interaction term & \eqref{eq:cond} \\
+Drift resembles heteroskedasticity & \eqref{eq:hetero} \\
+Filter for a regression; information of an observation & \eqref{eq:pred}--\eqref{eq:upd}, \eqref{eq:info} \\
+$Q=0$: recursive least squares & \eqref{eq:rls} \\
+Likelihood and test for constancy with its own critical values & \eqref{eq:loglik}, \eqref{eq:lr} \\
+Forgetting factor and its relation to $\sigma_\eta$ & \eqref{eq:forget}, \eqref{eq:link} \\
+Comparison by predictions: log score & \eqref{eq:score} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: how did the beta of banks evolve through crises?}\label{sec:case}
+
+\subsection{The question}
+
+In Week 3, a regulator found that the market beta of US banks had not been constant, but that models with breaks described it poorly. We now estimate a beta for every month and ask two questions. How did beta move before, during and after crises? And does a time-varying beta predict better than a constant one?
+
+\subsection{Data}
+
+The data are those of Week 3: \CaseT\ monthly excess returns of the US banking industry and of the market from July 1963 to October 2026, in sheet \sheet{Case} of \texttt{week05\_data.xlsx}. They are real and come from \citet{frenchdata}. The model is
+\begin{equation*}
+  R^e_{\text{banks},t}=\alpha_t+\beta_tR^e_{m,t}+\varepsilon_t ,
+\end{equation*}
+with random walks for $\alpha_t$ and $\beta_t$. The notebook \texttt{week05\_case\_study.ipynb} produces all results below.
+
+\subsection{Is there drift?}
+
+The variance of $\alpha_t$ is estimated as zero, and we continue with a constant alpha. \Cref{tab:models} shows the results. In the second row, the monthly standard deviation of beta shocks is \SigB, which corresponds to \YearSd\ after one year. The statistic for a constant beta is $LR=\LrStat$.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Constant and time-varying beta of US banks, July 1963 to October 2026. Standard errors in parentheses. Source of the data: \citet{frenchdata}.}\label{tab:models}
+\input{tables/case_models.tex}
+\end{table}
+
+The critical value depends strongly on the treatment of volatility. With simulated errors of constant variance, the 5\% value is \LrCritHomo, as in \cref{tab:lr}. With the bootstrap that preserves the pattern of the residuals, it is \LrCritWild. Constancy is still rejected ($p$-value \LrP, \BootReps\ replications), but the comparison shows how much changing volatility inflates the statistic.
+
+The third row allows volatility to change by \eqref{eq:ewma}. The log-likelihood rises by \LlVol, far more than the gain from a moving beta. The kurtosis of the standardised errors falls from \KurtBase\ to \KurtVol. The estimated drift falls to \SigBVol: about one third of the apparent movement of beta was a reaction to volatile months. The test still rejects constancy ($LR=\LrVol$, critical value \LrVolCrit, $p$-value \LrVolP). We use this model below.
+
+\subsection{Beta through crises}
+
+\Cref{fig:beta} shows the filtered and smoothed beta, and \cref{tab:dates} gives selected months. The smoothed beta ranges from \SMin\ (\SMinDate) to \SMax\ (\SMaxDate). It confirms the low values between 1999 and 2008 found in Week 3, but the two-break model exaggerates their depth and dates the changes too precisely.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_beta.pdf}
+\caption{Beta of US banks with changing volatility. Top: filtered. Bottom: smoothed, with the two-break model of Week 3. Shaded: 95\% intervals. Source of the data: \citet{frenchdata}.}\label{fig:beta}
+\end{figure}
+
+In June 2007, before the financial crisis, the filtered beta was \FJunZeroSeven, one of the lowest values of the sample. In June 2009 it had risen to \FJunZeroNine. With hindsight, the increase began earlier: the smoothed beta was already \SAugZeroEight\ in August 2008. A low beta was a correct description of how bank shares had moved with the market. It was not a measure of the losses that banks could suffer.
+
+\begin{table}[H]
+\centering\small
+\caption{Beta of US banks in selected months; standard errors in parentheses.}\label{tab:dates}
+\input{tables/case_dates.tex}
+\end{table}
+
+Later crises left few traces. In 2020 the filtered beta hardly changed, from \FDecOneNine\ in December 2019 to \FJunTwoZero\ in June 2020, and it did not rise after the failures of several US regional banks in March 2023. Since then it has declined to \FLast. The standard errors, about \SeFilt\ for the filtered values, must be kept in mind: most differences between neighbouring years are not significant.
+
+\subsection{Does a moving beta predict better?}
+
+Each method now predicts the return of banks in month $t$ from the market return of the same month, with coefficients estimated up to month $t-1$. This is the problem of a manager who hedges market risk. The variances of the filter are estimated again every year with past data. All methods use the same rule for the predictive variance, an EWMA of their own past errors, so that differences in \eqref{eq:score} come from the coefficients.
+
+\begin{table}[H]
+\centering\small
+\caption{Predictions of the return of US banks given the market return, July 1983 to October 2026 (\NumPred\ months). Positive log scores: better than OLS with all past data.}\label{tab:scores}
+\input{tables/case_scores.tex}
+\end{table}
+
+The result in \cref{tab:scores} is sobering. The filter has the lowest root mean squared error, but the improvement over OLS is \RmseCut\%. Its log score is lower than that of OLS. Neither difference is reliable: the $t$ statistic of the difference in scores is $\TOls$ against OLS and $\TRoll$ against the 60-month window. Forgetting factors of 0.98 and 0.99 perform about as well as OLS. The rolling windows have the largest errors, and even a beta of one for all months is not clearly worse than the estimated models.
+
+\Cref{fig:scores} shows how the scores accumulate. The filter lost most in the 1980s, when its variances were estimated from only twenty years of data. Since about 2000, no method has gained or lost much. The exception is the spring of 2020: the flexible methods were much better in March and lost these gains again in April. The conclusion about the best method would have depended on the month in which the comparison ended.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/case_scores.pdf}
+\caption{Cumulative difference in log score against OLS with all past data. A rising line indicates better predictions than OLS. Source of the data: \citet{frenchdata}.}\label{fig:scores}
+\end{figure}
+
+\subsection{Interpretation}
+
+The two parts of the analysis do not contradict each other. The test uses the whole sample and detects that beta moves. The prediction exercise asks whether the movement can be followed in real time with enough precision to be useful. With monthly data, the error of each estimate (about \SeFilt) is nearly as large as the movements themselves. Most of the variance of bank returns that the market does not explain is unrelated to beta. A statistically significant change of a parameter need not improve decisions.
+
+A rising beta is often explained by leverage: when the value of equity falls, the remaining equity becomes riskier. The data do not show such a pattern. The average filtered beta is \BetaPoor\ after two years of very poor returns relative to the market, and \BetaOther\ otherwise.
+
+For the regulator, the current beta is \FLast\ with a 95\% interval from \BLo\ to \BHi. With an equity premium of 5\%, the cost of equity is \CoeLast\% above the risk-free rate, with an interval from \CoeLo\% to \CoeHi\%. The interval does not include the uncertainty about the premium and the variances. The recommended practice is to report the time-varying estimate with its interval, and to use a beta near the long-run average of \BetaOls\ when a single stable number is required.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item Would a supervisor in 2006 have been misled by a correct estimate of beta? Which other measure of risk would have been needed?
+  \item Does beta rise because the business of banks becomes riskier, or because the value of their equity falls? Which data would separate the two?
+  \item The random walk allows beta to move without limit. Which alternative would you propose, and what evidence would lead you to prefer it?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

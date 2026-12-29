@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\eps}{\boldsymbol\varepsilon}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{Week 8}{Lecture notes}
+
+\title{\textbf{Week 8: Multivariate Volatility II: CCC and DCC}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W8.\arabic*,leftmargin=3.2em]
+  \item Derive the decomposition of the likelihood that allows two-step estimation (Bloom: Analyse; serves CLO4).
+  \item Estimate CCC, DCC and asymmetric DCC models (Bloom: Apply; serves CLO4).
+  \item Evaluate competing covariance models by statistical fit and by their use in hedging (Bloom: Evaluate; serves CLO4 and CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use the GARCH(1,1) model (Week 8) and the comovement of asset classes (Week 5). Week 7 of this course modelled the covariance matrix directly and showed that the BEKK model becomes impractical for more than a few assets. This week separates volatilities from correlations.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the new symbols. $H_t$ is the conditional covariance matrix of Week 7. The letters $a$ and $b$ are numbers here, not matrices, and $z_{it}$ is the unexpected return of asset $i$ divided by its own volatility. The elements of $\mathbf z_t$ are therefore correlated, unlike the shocks of Week 7.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 8.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Dimension \\
+\midrule
+$D_t$; $\sigma_{it}$ & Diagonal matrix of conditional volatilities; its elements & $N\times N$ \\
+$C$, $C_t$; $\rho_{ij,t}$ & Constant and conditional correlation matrix; elements & $N\times N$ \\
+$\mathbf z_t$ & Standardised residuals $D_t^{-1}\eps_t$ & $N\times1$ \\
+$Q_t$; $\bar Q$ & Auxiliary matrix of the DCC model; its long-run level & $N\times N$ \\
+$a$, $b$, $g$ & Reaction to news, persistence, asymmetry & $\ge0$ \\
+$\mathbf n_t$; $\bar N$ & Negative parts $\min(\mathbf z_t,\mathbf 0)$; mean of $\mathbf n_t\mathbf n_t'$ & $N\times1$; $N\times N$ \\
+$w_t^*$ & Weight in the portfolio with the lowest variance & real \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Constant conditional correlation}\label{sec:ccc}
+
+This chapter splits the covariance matrix into volatilities and correlations and studies the case in which the correlations are constant.
+
+\subsection{Decomposition}
+
+Every covariance is the product of two volatilities and a correlation. In matrix form,
+\begin{equation}\label{eq:decomp}
+  H_t=D_tC_tD_t, \qquad D_t=\diag(\sigma_{1t},\dots,\sigma_{Nt}), \qquad h_{ij,t}=\rho_{ij,t}\,\sigma_{it}\,\sigma_{jt} .
+\end{equation}
+This is an identity and not yet a model. Its use is practical. Volatilities can be modelled one at a time with the univariate methods of EMiF I. Correlations have no unit and lie between $-1$ and $1$, so one simple model can describe many of them.
+
+\begin{keyresult}[Key result 1.1: positive definiteness]
+If all volatilities are positive, $H_t$ is positive definite if and only if $C_t$ is positive definite.
+\end{keyresult}
+
+To see this, write $w'H_tw=(D_tw)'C_t(D_tw)$. Since $D_t$ is invertible, $D_tw$ runs through all vectors other than zero when $w$ does. The condition of Week 7 thus concerns only the correlations.
+
+\subsection{The CCC model}
+
+\begin{definition}[Constant conditional correlation]\label{def:ccc}
+In the CCC model of \citet{bollerslev1990}, each variance follows its own GARCH model and the correlation matrix is constant:
+\begin{equation}\label{eq:ccc}
+  H_t=D_tCD_t, \qquad \sigma_{it}^2=\omega_i+\alpha_i\varepsilon_{i,t-1}^2+\beta_i\sigma_{i,t-1}^2 .
+\end{equation}
+\end{definition}
+
+The estimation has two steps. First, a GARCH model is estimated for each asset. Second, $C$ is estimated by the sample correlation matrix of the standardised residuals $z_{it}=\varepsilon_{it}/\hat\sigma_{it}$. A sample correlation matrix is positive semi-definite, so $H_t$ is a valid covariance matrix on every day, for any number of assets.
+
+\paragraph{Reading the model.}
+Covariances change over time, but only because volatilities change. If both volatilities double, the covariance is multiplied by four and the correlation stays the same. The model therefore separates two explanations of a crisis: larger movements, and movements that are more closely linked. CCC allows only the first.
+
+\subsection{Correlation and volatility}
+
+The separation is useful because the two are easily confused. Suppose that $y=\beta x+u$ with constant $\beta$ and constant variance of $u$. In a period in which the variance of $x$ is higher by the factor $1+\delta$, the correlation of $x$ and $y$ changes from $\rho$ to
+\begin{equation}\label{eq:bias}
+  \rho^{*}=\rho\sqrt{\frac{1+\delta}{1+\delta\rho^2}} .
+\end{equation}
+Although the link $\beta$ is unchanged, $|\rho^*|>|\rho|$ for $\delta>0$. \citet{forbes2002} use this relation to show that a rise in correlation during a crisis is not in itself evidence of a stronger link. With $\rho=0.4$ and a variance that is five times as large ($\delta=4$), the correlation becomes $0.4\sqrt{5/1.64}=0.70$. The volatility of $u$ is assumed to be constant in this argument. The CCC model assumes instead that all volatilities change in such a way that the correlation remains constant. Which description is better must be decided with data.
+
+\begin{illustration}
+Stocks and bonds have a correlation of $-0.3$. On a calm day the volatilities are 1.0\% and 0.4\%, on a turbulent day 4.0\% and 0.8\%. The covariances are $-0.12$ and $-0.96$. For a portfolio with 60\% stocks and 40\% bonds, the variances are $0.36+0.026-0.058=0.328$ and $5.76+0.102-0.461=5.402$, so the daily volatility rises from $0.57\%$ to $2.32\%$. The CCC model produces large changes in risk without any change in the correlation.
+\end{illustration}
+
+\begin{checkpoint}
+(a) How many parameters does the CCC model have for $N=10$ assets with GARCH(1,1) variances? (b) Which type of change during a crisis can the CCC model not describe?
+\end{checkpoint}
+
+% =====================================================================
+\section{Dynamic conditional correlation}\label{sec:dcc}
+
+This chapter lets the correlations change over time while keeping the number of parameters small.
+
+\subsection{The recursion}
+
+A model for correlations must return a matrix with ones on the diagonal and elements between $-1$ and $1$. \citet{engle2002} solves this problem with an auxiliary matrix $Q_t$, which follows a GARCH-type equation, and rescales it.
+
+\begin{keyresult}[Key result 2.1: DCC(1,1)]
+\begin{align}
+  Q_t &= (1-a-b)\,\bar Q+a\,\mathbf z_{t-1}\mathbf z_{t-1}'+b\,Q_{t-1}, \label{eq:q}\\
+  C_t &= \diag(Q_t)^{-1/2}\,Q_t\,\diag(Q_t)^{-1/2}, \qquad \rho_{ij,t}=\frac{q_{ij,t}}{\sqrt{q_{ii,t}\,q_{jj,t}}}, \label{eq:c}\\
+  H_t &= D_tC_tD_t . \label{eq:h}
+\end{align}
+If $a\ge0$, $b\ge0$, $a+b<1$ and $\bar Q$ is positive definite, $C_t$ is a positive definite correlation matrix for every $t$.
+\end{keyresult}
+
+The last claim follows as in Week 7. $Q_t$ is a sum of a positive definite matrix, a matrix of the form $\mathbf z\mathbf z'$ and $bQ_{t-1}$. The rescaling \eqref{eq:c} multiplies $Q_t$ on both sides by the same invertible matrix, which preserves positive definiteness.
+
+\paragraph{Reading the formula.}
+The news about the correlation is the product $z_{i,t-1}z_{j,t-1}$. If both assets had unusual returns in the same direction, the correlation rises; if the directions were opposite, it falls. The parameter $a$ measures the size of this reaction and $b$ the persistence. Because the returns are standardised, a loss of 5\% in a calm period is stronger news than a loss of 5\% in a crisis. The rescaling is needed because the diagonal elements of $Q_t$ fluctuate around one but are not equal to one.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/theory_paths.pdf}
+\caption{Correlation estimated from the same simulated data with different parameters. A small $a$ reacts too slowly; a large $a$ with a small $b$ follows the noise. Simulated data.}\label{fig:paths}
+\end{figure}
+
+\subsection{How news changes the correlation}
+
+\Cref{fig:news} (left) shows the correlation on the next day for all combinations of the two residuals, starting from a correlation of 0.3. Residuals with the same sign raise it, residuals with opposite signs lower it. The largest changes occur when both residuals are large and of similar size. If only one asset has a large movement, for example $\mathbf z=(3,0)'$, the product is zero while $q_{11}$ rises, so the correlation moves \emph{towards zero}. The model reads such a day as evidence that the two assets are less closely linked. The right panel anticipates the asymmetric model of Chapter 3: joint losses have a stronger effect than joint gains.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/theory_news.pdf}
+\caption{Correlation on day $t$ as a function of the residuals of day $t-1$, starting from 0.3, for $a=0.05$ and $b=0.93$. Right: with an asymmetric term $g=0.04$.}\label{fig:news}
+\end{figure}
+
+\subsection{Special cases and forecasts}
+
+With $a=b=0$ the model becomes CCC. With $a=1-\lambda$, $b=\lambda$ it becomes an EWMA of the standardised residuals without a long-run level. For $a+b<1$ the correlation returns to its long-run value. An approximate forecast is
+\begin{equation}\label{eq:fore}
+  \E_t[\rho_{ij,t+h}]\approx\bar\rho_{ij}+(a+b)^{h-1}(\rho_{ij,t+1}-\bar\rho_{ij}) .
+\end{equation}
+It is approximate because $\rho_{ij,t}$ is a nonlinear function of $Q_t$. Half of a deviation disappears after $\ln0.5/\ln(a+b)$ days. With daily data, $a$ is typically between 0.01 and 0.05, and $a+b$ is above 0.95.
+
+\subsection{Many assets}
+
+The matrix $\bar Q$ has $\tfrac12N(N-1)$ free elements, but they are not estimated by maximum likelihood. As in covariance targeting, $\bar Q$ is replaced by the sample second moments of $\mathbf z_t$. Only $a$ and $b$ remain, whatever the number of assets. \Cref{tab:count} compares the numbers of parameters.
+
+\begin{table}[H]
+\centering\small
+\caption{Number of parameters with GARCH(1,1) variances. $\bar Q$ is computed from sample moments and needs no numerical search.}\label{tab:count}
+\input{tables/theory_count.tex}
+\end{table}
+
+This economy has a price. All correlations react to news with the same $a$ and return with the same speed. The link between two banks and the link between a bank and a gold mine follow the same dynamics around different averages. Two technical points matter for large $N$. The replacement of $\bar Q$ by the sample moments is not exactly consistent, because $\E[\mathbf z_t\mathbf z_t']$ equals the mean of $C_t$ and not that of $Q_t$. \citet{aielli2013} shows this and proposes a corrected model. For the parameter values that are usual in finance and a few assets, the difference is small. Second, there is no spillover in volatility: in contrast to BEKK, the variance of an asset depends only on its own past.
+
+\begin{illustration}\label{ill:dcc}
+Let $a=0.05$, $b=0.90$ and $\bar q_{12}=0.2$. The last matrix $Q_{t-1}$ has $q_{11}=1.1$, $q_{22}=0.9$ and $q_{12}=0.3$, so the last correlation was $0.3/\sqrt{0.99}=0.302$. The residuals are $\mathbf z_{t-1}=(-2.0,\,1.5)'$. Then
+\begin{align*}
+  q_{11,t}&=0.05+0.05\times4+0.9\times1.1=1.240, \qquad q_{22,t}=0.05+0.05\times2.25+0.9\times0.9=0.973,\\
+  q_{12,t}&=0.05\times0.2+0.05\times(-3)+0.9\times0.3=0.130 .
+\end{align*}
+The new correlation is $0.130/\sqrt{1.240\times0.973}=0.118$. With volatilities of 2.0\% and 0.5\%, the covariance is $0.118\times2.0\times0.5=0.118$. One day with opposite movements lowers the correlation from 0.30 to 0.12.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why must $Q_t$ be rescaled? (b) What do two parameters for all pairs assume about the correlations of a portfolio with 50 assets?
+\end{checkpoint}
+
+% =====================================================================
+\section{Estimation, asymmetry and tests}\label{sec:est}
+
+This chapter derives the two-step estimation, adds asymmetric reactions and tests whether the correlation is constant.
+
+\subsection{Decomposition of the likelihood}
+
+The normal log-likelihood of Week 7 is $\ell=-\tfrac12\sum_t\big[N\ln2\pi+\ln|H_t|+\eps_t'H_t^{-1}\eps_t\big]$. We insert $H_t=D_tC_tD_t$. For the determinant, $|H_t|=|D_t|^2|C_t|$. For the quadratic form,
+\begin{equation*}
+  \eps_t'H_t^{-1}\eps_t=\eps_t'D_t^{-1}C_t^{-1}D_t^{-1}\eps_t=\mathbf z_t'C_t^{-1}\mathbf z_t .
+\end{equation*}
+Adding and subtracting $\mathbf z_t'\mathbf z_t=\sum_i\varepsilon_{it}^2/\sigma_{it}^2$ separates two parts.
+
+\begin{keyresult}[Key result 3.1: two parts of the likelihood]
+$\ell(\theta,\phi)=\ell_V(\theta)+\ell_C(\theta,\phi)$ with
+\begin{align}
+  \ell_V(\theta) &= -\frac12\sum_t\Big[N\ln2\pi+2\ln|D_t|+\mathbf z_t'\mathbf z_t\Big]=\sum_{i=1}^{N}\Big\{-\frac12\sum_t\Big[\ln2\pi+\ln\sigma_{it}^2+\frac{\varepsilon_{it}^2}{\sigma_{it}^2}\Big]\Big\}, \label{eq:lv}\\
+  \ell_C(\theta,\phi) &= -\frac12\sum_t\Big[\ln|C_t|+\mathbf z_t'C_t^{-1}\mathbf z_t-\mathbf z_t'\mathbf z_t\Big] . \label{eq:lc}
+\end{align}
+$\theta$ contains the volatility parameters and $\phi=(a,b)$ the correlation parameters.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The volatility part $\ell_V$ is the sum of $N$ univariate GARCH likelihoods. It can be maximised separately for each asset. With $\hat\theta$ fixed, the correlation part $\ell_C$ depends only on $a$ and $b$. A problem with hundreds of parameters becomes a series of small problems. For $N=2$, one day contributes to $\ell_C$
+\begin{equation}\label{eq:lctwo}
+  -\frac12\Big[\ln(1-\rho_t^2)+\frac{z_{1t}^2+z_{2t}^2-2\rho_tz_{1t}z_{2t}}{1-\rho_t^2}-z_{1t}^2-z_{2t}^2\Big] .
+\end{equation}
+
+The two-step estimates are consistent but less precise than joint estimates. More important in practice, the standard errors of the second step must account for the estimation of $\theta$. Let $\mathbf s_t$ stack the scores of the first step and of the second step for day $t$, and let $\hat J$ be the matrix of derivatives of $\sum_t\mathbf s_t$ with respect to all parameters. The covariance matrix is
+\begin{equation}\label{eq:se}
+  \hat V=\hat J^{-1}\Big(\sum_t\mathbf s_t\mathbf s_t'\Big)(\hat J^{-1})' .
+\end{equation}
+It is also robust to fat tails, as the sandwich matrix of Week 7.
+
+\subsection{The first step matters}
+
+An error in the volatility models affects the correlations. If $\hat\sigma_{it}$ is too low during a turbulent period, the residuals of this period are too large, and their products receive too much weight in \eqref{eq:q}. The estimated correlation then follows a few extreme days. Two checks should precede the second step. The variance of $\hat z_{it}$ should be close to one in every part of the sample. And the squares $\hat z_{it}^2$ should not be autocorrelated (Ljung-Box test, EMiF I, Week 8). If volatility reacts more strongly to losses than to gains, as is typical for stocks, a GARCH model with an asymmetric term is preferable in the first step. This asymmetry of a variance must not be confused with the asymmetry of a correlation, which we treat next.
+
+\subsection{Asymmetric reactions}
+
+Correlations between stocks often rise more after joint losses than after joint gains. \citet{cappiello2006} add a term for negative residuals. In its simplest form,
+\begin{equation}\label{eq:adcc}
+  Q_t=(1-a-b)\,\bar Q-g\,\bar N+a\,\mathbf z_{t-1}\mathbf z_{t-1}'+g\,\mathbf n_{t-1}\mathbf n_{t-1}'+b\,Q_{t-1}, \qquad \mathbf n_t=\min(\mathbf z_t,\mathbf 0) .
+\end{equation}
+The product $n_{1,t-1}n_{2,t-1}$ differs from zero only if both returns were negative. With $g>0$, a joint loss raises the correlation by $(a+g)z_1z_2$ and a joint gain of the same size by $az_1z_2$. Subtracting $g\bar N$ keeps the average of $Q_t$ at $\bar Q$. The matrix $(1-a-b)\bar Q-g\bar N$ must be positive definite, which limits the size of $g$.
+
+\subsection{Testing for constant correlation}
+
+A natural statistic for CCC against DCC is $LR=2(\hat\ell_C^{DCC}-\hat\ell_C^{CCC})$. Its distribution is not $\chi^2_2$. Under the null hypothesis $a=0$ lies on the boundary, as in Week 5, and $b$ has no influence on the likelihood when $a=0$, so it cannot be estimated. \Cref{tab:test} gives simulated critical values. The 5\% value is about \CritFive\ and not 5.99. The usual value would reject in only \OverBig\ of samples with a constant correlation.
+
+\begin{table}[H]
+\centering\small
+\caption{Likelihood ratio test of CCC against DCC for two assets. Critical values from 1,000 samples with a constant correlation of 0.3; rejection rate if the $\chi^2_2$ value of 5.99 is used; power from 200 samples with $a+b=0.99$. Normal errors, known volatilities. Simulated data.}\label{tab:test}
+\input{tables/theory_test.tex}
+\end{table}
+
+The test assumes normal residuals and a correct volatility model. A regression test needs fewer assumptions. We use a simplified version in the spirit of \citet{englesheppard2001}. Under CCC, define the part of $z_{2t}$ that is orthogonal to $z_{1t}$ and its product with $z_{1t}$,
+\begin{equation}\label{eq:regtest}
+  u_t=\frac{z_{2t}-\hat\rho z_{1t}}{\sqrt{1-\hat\rho^2}}, \qquad p_t=z_{1t}u_t, \qquad p_t=\gamma_0+\gamma_1p_{t-1}+\dots+\gamma_mp_{t-m}+\text{error} .
+\end{equation}
+If the correlation is constant, $p_t$ has mean zero and cannot be predicted: $\gamma_0=\dots=\gamma_m=0$. A robust Wald statistic is compared with $\chi^2_{m+1}$. The same regression applied to the DCC residuals shows whether the DCC model has removed the predictability.
+
+\begin{illustration}
+On one day, $\mathbf z_t=(1.5,\,-1.0)'$. If the model predicted $\rho_t=0.4$, \eqref{eq:lctwo} gives $-\frac12\big[\ln0.84+\frac{2.25+1+1.2}{0.84}-3.25\big]=-\frac12[-0.174+5.298-3.25]=-0.94$. If it predicted $\rho_t=-0.4$, the last fraction is $\frac{3.25-1.2}{0.84}=2.440$ and the contribution is $+0.49$. With a predicted correlation of zero the contribution is zero. The correlation part rewards predictions with the correct sign and punishes those with the wrong one.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why does the first step not require any information about the correlations? (b) What does $g>0$ mean for a portfolio on the day after a joint loss?
+\end{checkpoint}
+
+% =====================================================================
+\section{Choosing among models}\label{sec:choice}
+
+A better likelihood is not an end in itself. This chapter compares covariance models by the decisions that are based on them.
+
+\subsection{Two uses of the covariance}
+
+\paragraph{Minimum variance.}
+For two assets, the variance of the portfolio with weight $w$ in asset 1 is $w^2h_{11}+(1-w)^2h_{22}+2w(1-w)h_{12}$. Setting the derivative with respect to $w$ to zero gives
+\begin{equation}\label{eq:mv}
+  w_t^{*}=\frac{h_{22,t}-h_{12,t}}{h_{11,t}+h_{22,t}-2h_{12,t}} .
+\end{equation}
+The denominator is the variance of $r_1-r_2$ and is positive. If the covariance exceeds the variance of asset 2, the weight of asset 1 becomes negative.
+
+\paragraph{Hedging.}
+An investor holds one euro of asset 1 and sells $\theta_t$ euros of asset 2. The variance $h_{11}+\theta^2h_{22}-2\theta h_{12}$ is lowest for
+\begin{equation}\label{eq:hedge}
+  \theta_t^{*}=\frac{h_{12,t}}{h_{22,t}}=\rho_t\frac{\sigma_{1t}}{\sigma_{2t}}, \qquad \Var(r_1-\theta^*_tr_2)=h_{11,t}(1-\rho_t^2) .
+\end{equation}
+The hedge ratio is a conditional regression coefficient, comparable to the time-varying beta of Week 5. With a negative correlation, $\theta^*_t<0$: the investor \emph{buys} asset 2 as protection.
+
+\paragraph{Conditional beta.}
+If asset 2 is the market, the hedge ratio \eqref{eq:hedge} is the conditional market beta of asset 1:
+\begin{equation}\label{eq:beta}
+  \beta_{i,t}=\rho_{im,t}\,\frac{\sigma_{it}}{\sigma_{mt}} .
+\end{equation}
+Week 5 estimated a time-varying beta as an unobserved state that moves slowly. Here beta follows from three estimated quantities and can change within days. It rises for three different reasons: a higher correlation, a higher volatility of the firm, or a lower volatility of the market. The decomposition shows which one is responsible. A bivariate DCC model for each firm and the market is therefore a common building block of systemic risk measures. In Week 10, \eqref{eq:beta} determines how much a bank is expected to lose when the market falls.
+
+\subsection{What does a wrong correlation cost?}
+
+\begin{keyresult}[Key result 4.1: the true covariance matrix gives the lowest variance]
+Let $w(\hat H)$ be the weights \eqref{eq:mv} computed from a matrix $\hat H$. Then
+\begin{equation}\label{eq:ec}
+  w(\hat H)'\,H\,w(\hat H)\ \ge\ w(H)'\,H\,w(H) ,
+\end{equation}
+with equality only if both weights agree. Among several models, the one closest to the true matrix in this sense gives the lowest realised variance.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+The statement is almost a definition: $w(H)$ minimises the variance under the true matrix. Its use is that the comparison needs no observation of $H$. \citet{englecolacito2006} use it to value correlation models. We compute the daily returns of the minimum-variance portfolio of each model and compare the averages of their squares.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_loss.pdf}
+\caption{Two assets with volatilities of 1.0 and 0.5. Left: weight of asset 1 in the minimum-variance portfolio. Right: increase in portfolio volatility if the weight is computed with a wrong correlation.}\label{fig:loss}
+\end{figure}
+
+\Cref{fig:loss} shows the size of the loss. If an investor uses a correlation of $-0.1$ while the true value is $-0.5$, volatility is \LossNeg\% higher than necessary; with a true value of $0.5$, it is \LossPos\% higher. Moderate errors are cheap, because the variance is flat near its minimum. The cost rises quickly if a high positive correlation is assumed by mistake. A model with a much higher likelihood can therefore lead to an improvement of only a few percent in risk.
+
+\subsection{Statistical criteria}
+
+Three criteria complement each other. The log density of the returns, as in Week 6, evaluates the complete matrix. The QLIKE loss of Week 7, applied to a given portfolio with predicted variance $\hat h_{p,t}=w'\hat H_tw$,
+\begin{equation}\label{eq:qlike}
+  \text{QLIKE}_t=\ln\hat h_{p,t}+\frac{r_{p,t}^2}{\hat h_{p,t}} ,
+\end{equation}
+evaluates risk forecasts for this portfolio \citep{patton2011}. The realised variance of the minimum-variance portfolio evaluates a decision. For each criterion, the daily difference between two models is tested with a $t$ statistic with Newey-West standard errors. All parameters must be estimated before the evaluation period. The criteria can disagree: a model can describe the variances of both assets better and still give the same weights.
+
+\subsection{Which model for which purpose?}
+
+\Cref{tab:compare} summarises the models of Weeks 7 and 8. BEKK is the choice when spillovers between a few assets are the question. DCC is suitable when correlations change and there are many assets. CCC remains a useful benchmark and may be sufficient for assets whose link is stable.
+
+\begin{table}[H]
+\centering\small
+\caption{Comparison of covariance models.}\label{tab:compare}
+\begin{tabularx}{\linewidth}{@{}lXXX@{}}
+\toprule
+ & BEKK & CCC & DCC \\
+\midrule
+Correlation & Changes & Constant & Changes, same speed for all pairs \\
+Spillovers in volatility & Yes (full version) & No & No \\
+Number of assets & Up to about four & Large & Large \\
+Estimation & Joint & Two steps, simple & Two steps \\
+Typical use & Spillover tests & Benchmark & Portfolio risk, hedging, systemic risk (Week 10) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{illustration}
+Let the variances be $h_{11}=1$ and $h_{22}=0.25$. With $\rho=-0.5$, $h_{12}=-0.25$ and $w^*=(0.25+0.25)/(1.25+0.5)=0.286$. With $\rho=0.5$, $h_{12}=0.25$ and $w^*=0$: asset 1 no longer reduces risk. The hedge ratios are $-1$ and $+1$. A change in the sign of the correlation turns a purchase of asset 2 into a sale.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Can a model with a higher likelihood give a worse hedge? (b) Why does the comparison \eqref{eq:ec} not require the true covariance matrix to be known?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+Decomposition into volatilities and correlations; CCC & \eqref{eq:decomp}, \eqref{eq:ccc} \\
+Correlation rises with volatility at a constant link & \eqref{eq:bias} \\
+DCC: recursion, rescaling, forecast & \eqref{eq:q}, \eqref{eq:c}, \eqref{eq:fore} \\
+Two-step likelihood and standard errors & \eqref{eq:lv}, \eqref{eq:lc}, \eqref{eq:se} \\
+Asymmetric DCC & \eqref{eq:adcc} \\
+Tests of constant correlation & \cref{tab:test}, \eqref{eq:regtest} \\
+Minimum variance, hedge ratio, conditional beta & \eqref{eq:mv}, \eqref{eq:hedge}, \eqref{eq:beta} \\
+Value of a covariance model & \eqref{eq:ec} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: when do bonds hedge stocks?}\label{sec:case}
+
+\subsection{The question}
+
+A pension fund holds 60\% stocks and 40\% bonds because it assumes that government bonds rise when stocks fall. In 2008 this was correct: US stocks returned $\EightRetS$\% and 10-year Treasury bonds $+\EightRetB$\%. In 2022 the fund lost on both sides. We ask in which periods Treasury bonds protected a stock portfolio, and whether an investor could have noticed the change in time. Week 6 studied the same relation with weekly yields; this week adds daily data and a model of the correlation.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week08\_data.xlsx} contains \CaseT\ daily returns from January 1990 to October 2026 of the US stock market \citep{frenchdata} and of a 10-year Treasury bond. The bond return is computed from the par yield \citep{treasurydata}: a bond is bought at par and revalued at the yield of the next day. The data are real. Annualised volatilities are \VolS\% for stocks and \VolB\% for bonds. The notebook \texttt{week08\_case\_study.ipynb} produces all results below.
+
+\subsection{Constant correlation}
+
+The first step estimates GARCH(1,1) models. Both volatilities are persistent, with $\hat\alpha+\hat\beta=\PersS$ for stocks and $\PersB$ for bonds. The correlation of the standardised residuals is $\RhoCcc$. According to the CCC model, bonds offered a weak but permanent protection. The regression test \eqref{eq:regtest} with five lags gives a statistic of \EsCcc, far above the 5\% value of \EsCrit. The correlation is not constant.
+
+\subsection{Dynamic correlation}
+
+\Cref{tab:dcc} shows the second step. The reaction to news is moderate ($\hat a=\DccA$) and the persistence high ($\hat a+\hat b=\DccSum$): half of a deviation from the long-run level disappears after about \DccHalf\ trading days. The likelihood ratio against CCC is \LrDcc, more than two hundred times the critical value of \cref{tab:test}. For the DCC residuals, the regression test is \EsDcc\ ($p$-value \EsDccP), so the model has removed the predictability.
+
+\begin{table}[H]
+\centering\small
+\caption{Correlation part of the models for daily stock and bond returns, 1990 to 2026. Standard errors from \eqref{eq:se} in parentheses.}\label{tab:dcc}
+\input{tables/case_dcc.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_rho.pdf}
+\caption{Conditional correlation of daily US stock and 10-year Treasury bond returns. Sources of the data: \citet{frenchdata}, \citet{treasurydata}.}\label{fig:rho}
+\end{figure}
+
+\Cref{fig:rho} confirms the three periods of Week 6 with the opposite sign, because bond prices fall when yields rise. The average correlation was $\YNineSix$ in 1996, $\YOneTwo$ in 2012, $\YTwoTwo$ in 2022 and $\YTwoSix$ in 2026. The extreme values are $\RhoMax$ (\RhoMaxDate) and $\RhoMin$ (\RhoMinDate). On only \ShareNear\% of days does the DCC correlation lie within $0.1$ of the constant value. The average describes almost no period.
+
+The asymmetric term is small: $\hat g=\AsyG$ (\AsySe), and the two correlation series are nearly identical (\PathCorr). A joint loss of stocks and bonds raises the correlation slightly more than a joint gain. For this pair of assets the effect is of little importance.
+
+\subsection{Did bonds help on bad days?}
+
+A correlation is an average over all days. The fund needs protection on the days on which stocks fall most.
+
+\begin{table}[H]
+\centering\small
+\caption{Protection by bonds in three periods, chosen after inspecting \cref{fig:rho}. Worst days: the 5\% of days with the lowest stock returns; $t$ statistic for a mean bond return of zero.}\label{tab:periods}
+\input{tables/case_periods.tex}
+\end{table}
+
+\Cref{tab:periods} translates the correlation into protection. Between 1998 and 2020, bonds gained on average 0.54\% on the worst days for stocks. Before 1998 they lost 0.36\% on such days, and since 2021 their average return has been close to zero. The last two columns compare the fund with an investor who holds cash instead of bonds. Bonds reduced the volatility of the portfolio only in the middle period. In the other two, a portfolio with cash was less volatile, although this comparison ignores the higher average return of bonds.
+
+\Cref{fig:share} expresses the same result as a share of risk. By the decomposition of Week 7, the contribution of bonds to the volatility of the fund depends on their own variance and on their covariance with stocks. In 1996, bonds accounted for \ShBNineSix\% of the risk on average. In 2012 the share was $\ShBOneTwo$\%: bonds removed risk that stocks had created. In 2022 it was $\ShBTwoTwo$\% and in 2026 $\ShBTwoSix$\%. The capital weight of 40\% was the same throughout.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/case_share.pdf}
+\caption{Share of bonds in the volatility of a portfolio with 60\% stocks and 40\% bonds, DCC model, 20-day average. Negative values: bonds reduce the risk of the portfolio.}\label{fig:share}
+\end{figure}
+
+\subsection{Could the fund have known?}
+
+From here on, all parameters are estimated with data up to December 2007. The forecasts since 2008 could therefore have been made at the time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/case_2022.pdf}
+\caption{Top: value of an investment in stocks and in 10-year Treasury bonds, start of 2021 = 100. Bottom: correlation forecasts with parameters estimated up to 2007. The dotted line marks the day from which the 20-day average of the DCC correlation stays positive until the end of 2022.}\label{fig:two}
+\end{figure}
+
+On the first trading day of 2022, the DCC correlation was $\JanRho$: the model still promised strong protection. Its 20-day average became permanently positive only in \RealDate\ (\cref{fig:two}). By then stocks had lost \LossS\% and bonds \LossB\% since the start of the year, more than two thirds of the final losses of bonds and all of those of stocks. The model needs joint losses to learn that joint losses are possible. A signal in 2021 would have been ambiguous as well: the correlation was positive in spring 2021 and negative again in the following autumn. DCC describes the present state of the correlation. It does not predict a change of the regime.
+
+\subsection{Comparison of the models}
+
+We compare the forecasts of five models for the period since 2008 with the three criteria of Chapter 4.
+
+\begin{table}[H]
+\centering\small
+\caption{Out-of-sample comparison, January 2008 to October 2026 (\NumOut\ days), parameters estimated up to December 2007. Log density: total gain over CCC. Volatility of the minimum-variance portfolio in percent per year. $t$ statistics against CCC (Newey-West, 20 lags); positive values favour the model.}\label{tab:models}
+\input{tables/case_models.tex}
+\end{table}
+
+\Cref{tab:models} compares five models. All models with a changing correlation are better than CCC by all three criteria, although the improvement of the EWMA in QLIKE is not significant. DCC is best, and the diagonal BEKK model of Week 7 is close. The asymmetric version gives the same results as DCC. In economic terms, the volatility of the minimum-variance portfolio falls from \MvCcc\% to \MvDcc\%, a reduction of \MvCut\%. This gain is reliable ($t=\TmDcc$) but moderate, as \cref{fig:loss} suggests. It comes entirely from the years up to 2020 (\PartDEarly\% against \PartCEarly\%). Since 2021 the two models give the same risk (\PartDLate\% and \PartCLate\%, $t=\PartTLate$), because the constant correlation estimated before 2008, $\RhoSeven$, happens to be close to the average of these years. A portfolio with fixed weights, chosen with the data up to 2007, has a volatility of \MvFixed\%, slightly lower than that of the CCC model: changing the weights every day with a wrong correlation is no better than not changing them. The turnover of the DCC strategy is \TurnDcc\% of the portfolio per year, similar to that of CCC (\TurnCcc\%); trading costs are not included.
+
+\subsection{Interpretation}
+
+Treasury bonds hedged stocks from about 1998 to 2020, and not before or after. An average correlation of about $-0.1$ hides this fact. The fund should not treat the protection as a property of bonds. It depends on the type of shock: bonds protect when growth disappoints and yields fall, and they do not when inflation or real interest rates rise \citep{campbell2017}. The model contains no information about these causes.
+
+For risk management, DCC is clearly better than a constant correlation. It shows within months that protection has disappeared, and it improves risk forecasts and weights. It is not an early warning system: in 2022, the largest part of the losses occurred before the signal. A fund that wants to be protected against joint losses must consider them possible even when the current correlation is negative, for example with scenarios based on the years before 1998. In October 2026 the correlation is again changing quickly, which is a further reason not to rely on a single estimate.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item How long did DCC take to signal the change in 2022, and what could have shortened this time? What would be the cost of a faster model?
+  \item Would the fund have acted on the signal? Consider the positive correlation in spring 2021.
+  \item Which information besides past returns could help to forecast the correlation of stocks and bonds?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

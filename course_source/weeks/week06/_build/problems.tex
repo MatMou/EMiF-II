@@ -1,0 +1,44 @@
+\problem{Kronecker form and parameter count}{Chapters 1 and 2}{W6.1}{45 min}
+Consider a VAR with one lag, $\mathbf y_t=\mathbf c_t+A_{1,t}\mathbf y_{t-1}+\mathbf u_t$, with $K$ variables and $\mathbf x_t=(1,\mathbf y_{t-1}')'$.
+\begin{parts}
+  \item Write the model for $K=2$ in the form $\mathbf y_t=(I_2\otimes\mathbf x_t')\boldsymbol\beta_t+\mathbf u_t$. Show the observation matrix and the state vector in full.
+  \item Compute $n_\beta$ and the number of free elements of $Q$ for $K=2$, 4 and 8. How does the second number grow with $K$ approximately?
+  \item Let $P_{t|t-1}=\Sigma\otimes C$, where $C$ is a matrix of dimension $K+1$ and $\Sigma$ is the covariance matrix of $\mathbf u_t$. Use $(A\otimes B)(D\otimes E)=AD\otimes BE$ to show that the gain is $G_t=I_K\otimes C\mathbf x_t/(1+\mathbf x_t'C\mathbf x_t)$. What does this imply for the estimation?
+\end{parts}
+
+\problem{One update of a small system}{Chapters 2, 3 and 4}{W6.2}{40 min}
+Two variables depend on the lag of the first: $y_{it}=b_{i,t}\,y_{1,t-1}+u_{it}$, $i=1,2$, without constants. The current estimates are $\hat{\mathbf b}_{t-1}=(0.5,\,-0.2)'$ with $P_{t-1|t-1}=0.04\,I_2$, and $\hat\Sigma_{t-1}$ has variances 1 and 2 and covariance $-0.4$. The factors are $\lambda=0.8$ and $\kappa=0.9$. The data are $y_{1,t-1}=2$ and $\mathbf y_t=(3,\,-2)'$.
+\begin{parts}
+  \item Compute $\mathbf v_t$, $V_t$ and the updated coefficients.
+  \item Compute $\hat\Sigma_t$.
+  \item Compute the impact of a one-standard-deviation shock to variable 1 on variable 2 before and after the update, and the impact of a shock of one unit. Explain the difference between the two changes.
+  \item Compute the log predictive likelihood of $\mathbf y_t$. Which matrix must be used, and why not $\hat\Sigma_t$?
+\end{parts}
+
+\problem{Time-varying impact responses}{Chapters 2 and 3}{W6.2}{45 min}
+Sheet \sheet{P3\_irf} contains estimated parameters of a TVP-VAR with one lag for the weekly change in the 10-year Treasury yield (variable 1, basis points) and the weekly US stock return (variable 2, percent), for the last week of each quarter from 1993 to 2026. The factors are $\lambda=0.99$ and $\kappa=0.97$. The estimates are based on real data (US Treasury; Kenneth R. French Data Library).
+\begin{parts}
+  \item Compute for each quarter the response of stocks to a one-standard-deviation yield shock in the same week and one week later, with the yield ordered first. Plot both series.
+  \item When is the immediate response lowest and when is it highest? Compare the average absolute size of the two responses.
+  \item Compute the correlation of the errors and its standard error. In how many quarters is it significantly negative, significantly positive, and not significant at the 5\% level?
+  \item Compare December 2019 with March 2020. Compute the response to a one-standard-deviation shock and to a shock of 10 basis points. Did the reaction of stocks become stronger?
+\end{parts}
+
+\problem{Choosing the forgetting factors}{Chapter 4}{W6.3}{35 min}
+Sheet \sheet{P4\_tune} contains the log predictive likelihood of each week from January 1993 to October 2026 for nine pairs of factors in the model of Problem 3. Column \texttt{L99\_K97} belongs to $\lambda=0.99$ and $\kappa=0.97$.
+\begin{parts}
+  \item Compute the sum for each pair and arrange the results in a table. Which pair is best, and what does it say about the coefficients and about the covariance matrix?
+  \item Repeat the calculation for the weeks up to December 2008 and from January 2009. Is the choice stable?
+  \item Compare the best pair with $(0.99,\ 0.97)$. Compute the average weekly difference, the share of weeks in which the best pair is better, and the $t$ statistic of the mean difference. How strong is the evidence?
+  \item Which single weeks have the largest differences in either direction? What do they have in common?
+\end{parts}
+
+\problem{Change in shocks or in transmission?}{Chapters 3 and 4}{W6.3}{30 min}
+The table shows the cumulative response of stocks after four weeks, in percent, to a rise in the 10-year yield by 10 basis points. The parameters are averages of the weekly estimates of each year from the model of Problem 3. In the last two columns, the other set of parameters is held at its value of 1995.
+\begin{center}\small\input{tables/problem_five.tex}\end{center}
+\begin{parts}
+  \item Describe the change of the complete response between 1995 and 2024.
+  \item Which set of parameters drives the change of the sign? Which role does the other set play in 2003?
+  \item Why do the changes in the last two columns not add up to the change in the first?
+  \item A journalist writes: ``Since 1998, stocks have learned to profit from higher interest rates; since 2022 they suffer from them again.'' Assess this statement with the results of this week. (At most 120 words.)
+\end{parts}
