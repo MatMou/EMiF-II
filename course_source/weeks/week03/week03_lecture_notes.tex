@@ -1,0 +1,448 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\RSS}{\mathit{RSS}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{Week 3}{Lecture notes}
+
+\title{\textbf{Week 3: Parameter Instability and Structural Breaks}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W3.\arabic*,leftmargin=3.2em]
+  \item Show what OLS estimates when a parameter changes during the sample (Bloom: Analyse; serves CLO2).
+  \item Test for breaks at known and unknown dates (Bloom: Apply; serves CLO2).
+  \item Evaluate whether evidence of instability calls for a break, a shorter window or a time-varying model (Bloom: Evaluate; serves CLO2).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use OLS in matrix form, the $F$ test and robust standard errors (Week 3), and the market beta (Week 6). Weeks 1 and 2 of this course found two relations that hold in a long sample but not in every part of it: that between stock prices and dividends, and that between long and short interest rates. This week provides the tools to examine such changes.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols introduced this week. The regression is $y_t=x_t'\beta+\varepsilon_t$ with $K$ coefficients including the constant.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 3.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Domain \\
+\midrule
+$T_b$ & Break date: last observation of the first regime & $1<T_b<T$ \\
+$X_1$, $X_2$; $T_1$, $T_2$ & Regressors before and after the break; numbers of observations & $T_1+T_2=T$ \\
+$\hat\beta_{(1)}$, $\hat\beta_{(2)}$ & OLS estimates in the two regimes & $K\times1$ \\
+$\delta$ & Size of the break, $\beta_{(2)}-\beta_{(1)}$ & $K\times1$ \\
+$\RSS$, $\RSS_1$, $\RSS_2$ & Residual sum of squares: full sample, first and second regime & positive \\
+$w$ & Length of a rolling window & integer \\
+$\pi_0$ & Trimming: share of the sample excluded at each end & 0.15 here \\
+$n$ & Number of breaks & integer \\
+$\RSS(i,j)$ & Residual sum of squares of observations $i+1,\dots,j$ & positive \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{What a constant-parameter model hides}\label{sec:hide}
+
+This chapter derives what OLS estimates when a coefficient changes, introduces rolling estimates, and shows when observations from before a break should be used.
+
+\subsection{OLS as an average of regimes}
+
+\begin{definition}[Structural break]\label{def:break}
+A regression has a structural break at date $T_b$ if its coefficients differ before and after this date:
+\begin{equation}\label{eq:break}
+  y_t=\begin{cases} x_t'\beta_{(1)}+\varepsilon_t, & t\le T_b,\\ x_t'\beta_{(2)}+\varepsilon_t, & t>T_b, \end{cases}
+  \qquad \delta=\beta_{(2)}-\beta_{(1)}\neq0 .
+\end{equation}
+\end{definition}
+
+\begin{assumption}\label{ass:errors}
+In each regime the errors have mean zero given $x_t$ and are uncorrelated over time. Their variance may differ between regimes unless stated otherwise.
+\end{assumption}
+
+Suppose that we ignore the break and use OLS on the whole sample. The normal equations are $X'X\hat\beta=X'y$. Both sides are sums over observations, so each can be split into a part for the first regime and a part for the second. In each regime, $X_i'y_i=X_i'X_i\hat\beta_{(i)}$. Hence
+\begin{align}
+  X'X\,\hat\beta &= X_1'y_1+X_2'y_2=X_1'X_1\,\hat\beta_{(1)}+X_2'X_2\,\hat\beta_{(2)}, \notag\\
+  \hat\beta &= (X'X)^{-1}\big(X_1'X_1\,\hat\beta_{(1)}+X_2'X_2\,\hat\beta_{(2)}\big). \label{eq:avg}
+\end{align}
+
+\begin{keyresult}[Key result 1.1: OLS under a break]
+The full-sample estimate is a matrix-weighted average of the regime estimates. With one regressor and no constant,
+\begin{equation}\label{eq:avg-one}
+  \hat\beta=(1-\omega)\,\hat\beta_{(1)}+\omega\,\hat\beta_{(2)}, \qquad \omega=\frac{\sum_{t>T_b}x_t^2}{\sum_{t=1}^{T}x_t^2} .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The estimate lies between the two regime values and may be correct for neither. The weights depend on the variation of the regressor and not only on the length of the regimes. A short but volatile period can dominate a long and quiet one. A narrow confidence interval offers no protection: it describes the precision of the average, not the stability of the coefficient.
+
+\subsection{Rolling estimates}
+
+A rolling regression uses the most recent $w$ observations at each date:
+\begin{equation}\label{eq:roll}
+  \hat\beta_t(w)=\Big(\sum_{s=t-w+1}^{t}x_sx_s'\Big)^{-1}\sum_{s=t-w+1}^{t}x_sy_s, \qquad t=w,\dots,T .
+\end{equation}
+An \emph{expanding} regression uses all observations up to $t$. Rolling estimates are simple and informative, but two properties make them easy to misread.
+
+First, they vary even if the coefficient is constant. \Cref{fig:rolling} (left) shows simulated data with a slope of one throughout. The 36-period estimates range from \RollLow\ to \RollHigh. They also move in long waves that look like economic episodes. The reason is the overlap: two windows that are $k<w$ periods apart share $w-k$ observations, so their estimates have a correlation of about
+\begin{equation}\label{eq:overlap}
+  \operatorname{Corr}\big(\hat\beta_t(w),\hat\beta_{t+k}(w)\big)\approx\frac{w-k}{w}=1-\frac kw .
+\end{equation}
+Second, they react late. After a break, the window contains old observations for $w$ periods, and by \eqref{eq:avg-one} the estimate moves only gradually from the old value to the new one (\cref{fig:rolling}, right). A sudden break looks like a slow drift.
+
+The length of the window controls the size of the first effect. If the regressor has variance $\sigma_x^2$ and the errors have variance $\sigma^2$, the sum of squared deviations of the regressor in a window is about $w\,\sigma_x^2$. The standard error of a rolling slope is therefore
+\begin{equation}\label{eq:roll-se}
+  \mathrm{SE}\big(\hat\beta_t(w)\big)\approx\frac{\sigma}{\sigma_x\sqrt w} .
+\end{equation}
+In \cref{fig:rolling}, $\sigma=3.5$ and $\sigma_x=4.5$. This gives $0.13$ for $w=36$ and $0.07$ for $w=120$. With the short window, estimates between $0.75$ and $1.25$ are thus compatible with a constant slope of one. Before a movement of a rolling estimate is interpreted, it should be compared with this standard error.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/theory_rolling.pdf}
+\caption{Rolling slopes with windows of 36 and 120 periods. Left: the true slope is constant. Right: it rises from 1.0 to 1.5 in the middle of the sample. Both panels use the same regressor and errors. Simulated data.}\label{fig:rolling}
+\end{figure}
+
+\subsection{Which observations should be used?}
+
+A short window has little bias after a break but a large variance. We make this trade-off precise for one regressor without constant and with constant error variance $\sigma^2$. Let $S_1=\sum_{t\le T_b}x_t^2$ and $S_2=\sum_{t>T_b}x_t^2$. The goal is to estimate the current value $\beta_{(2)}$.
+
+Using only the second regime gives an unbiased estimate with variance $\sigma^2/S_2$. Using all observations gives, by \eqref{eq:avg-one}, an expected value of $(1-\omega)\beta_{(1)}+\omega\beta_{(2)}=\beta_{(2)}-(1-\omega)\delta$. The bias is $-(1-\omega)\delta$ with $1-\omega=S_1/(S_1+S_2)$, and the variance is $\sigma^2/(S_1+S_2)$. The full sample has the lower mean squared error if
+\begin{equation}\label{eq:mse}
+  \Big(\frac{S_1}{S_1+S_2}\Big)^2\delta^2+\frac{\sigma^2}{S_1+S_2}<\frac{\sigma^2}{S_2} .
+\end{equation}
+Moving the second term to the right gives $\sigma^2S_1/[S_2(S_1+S_2)]$. Dividing by $S_1^2/(S_1+S_2)^2$ leaves $\sigma^2(S_1+S_2)/(S_1S_2)$ on the right.
+
+\begin{keyresult}[Key result 1.2: when old observations help]
+Observations from before the break reduce the mean squared error of the current coefficient if
+\begin{equation}\label{eq:rule}
+  \delta^2<\sigma^2\Big(\frac1{S_1}+\frac1{S_2}\Big)=\Var\big(\hat\beta_{(2)}-\hat\beta_{(1)}\big).
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The right-hand side is the variance of the estimated break. Old data help as long as the true break is smaller than the standard error with which it can be measured. A break can thus exist and still be too small to matter for estimation. This is why the choice of a window is not settled by the question whether a parameter has changed. \citet{pesaran2007} derive rules for the best window in more general models.
+
+\begin{illustration}
+Let $\beta_{(1)}=0.6$ and $\beta_{(2)}=1.4$, with $S_1=300$ and $S_2=100$. Then $\omega=0.25$ and the full-sample estimate is on average $0.75\times0.6+0.25\times1.4=0.80$, a value that holds in no period. Now let $\sigma^2=12$. By \eqref{eq:rule}, the limit is $12\,(1/300+1/100)=0.16$, so old data help only if $|\delta|<0.4$. Here $\delta=0.8$, and the second regime alone gives the better estimate of the current slope.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why do rolling estimates vary even when $\beta$ is constant, and why do they move in waves? (b) The variance of the regressor is three times as high in the second regime, and both regimes are equally long. What is $\omega$?
+\end{checkpoint}
+
+% =====================================================================
+\section{A break at a known date}\label{sec:chow}
+
+Chapter 1 showed what happens when a break is ignored. This chapter tests for a break at a date that is known in advance, for example the date of a new law.
+
+\subsection{The regression with a break dummy}
+
+Let $d_t=1$ for $t>T_b$ and zero otherwise. Model \eqref{eq:break} can be written as one regression:
+\begin{equation}\label{eq:dummy}
+  y_t=x_t'\beta+d_t\,x_t'\delta+\varepsilon_t, \qquad H_0:\delta=0 .
+\end{equation}
+Before the break the coefficients are $\beta$, afterwards $\beta+\delta$. Since each regime has its own free coefficients, OLS chooses them separately to minimise the sum of squares in each regime. The regression therefore reproduces the two separate regressions:
+\begin{equation}\label{eq:sep}
+  \hat\beta=\hat\beta_{(1)}, \qquad \hat\delta=\hat\beta_{(2)}-\hat\beta_{(1)}, \qquad \RSS_{\text{dummy}}=\RSS_1+\RSS_2 .
+\end{equation}
+
+\subsection{The Chow test}
+
+$H_0$ imposes $K$ restrictions on a model with $2K$ coefficients. The usual $F$ statistic compares the sums of squares with and without the restrictions (EMiF I, Week 3). Inserting \eqref{eq:sep} gives the test of \citet{chow1960}.
+
+\begin{keyresult}[Key result 2.1: Chow test]
+\begin{equation}\label{eq:chow}
+  F(T_b)=\frac{\big[\RSS-(\RSS_1+\RSS_2)\big]/K}{(\RSS_1+\RSS_2)/(T-2K)} .
+\end{equation}
+If $H_0$ is true, the errors are normal and their variance is the same in both regimes, $F(T_b)$ follows an $F_{K,\,T-2K}$ distribution. In large samples $K\times F(T_b)$ is approximately $\chi^2_K$.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The numerator is the improvement in fit from allowing two sets of coefficients, per restriction. The denominator estimates the error variance. The improvement is never negative, because two separate fits cannot be worse than one common fit. The question is whether it is larger than chance would produce.
+
+\subsection{Unequal variances and partial breaks}
+
+The variance of financial returns changes over time. If it differs between the regimes, the denominator of \eqref{eq:chow} is a mixture of two variances and the test can be misleading. The remedy is a Wald statistic with a separate robust covariance matrix for each regime. The two estimates come from different observations, so with uncorrelated errors their covariance is zero, and the variance of the difference is the sum of the variances:
+\begin{equation}\label{eq:wald}
+  W(T_b)=\hat\delta'\,\big(\hat V_{(1)}+\hat V_{(2)}\big)^{-1}\hat\delta\ \xrightarrow{d}\ \chi^2_K, \qquad
+  \hat V_{(i)}=(X_i'X_i)^{-1}\Big(\sum_{t\in i}\hat\varepsilon_t^2x_tx_t'\Big)(X_i'X_i)^{-1} .
+\end{equation}
+The matrix $\hat V_{(i)}$ is the White covariance matrix of regime $i$ (EMiF I, Week 3). Under equal variances, $W$ and $K\times F$ are close in large samples.
+
+If theory suggests that only one coefficient changes, only this coefficient should receive a dummy in \eqref{eq:dummy}. The test is then a $t$ test on one element of $\delta$. Testing fewer restrictions gives more power, provided that the other coefficients are indeed constant.
+
+\subsection{The date must be known}
+
+The distribution in Key result 2.1 requires that $T_b$ was chosen without looking at the data. In practice, dates are often suggested by a plot. A researcher who computes $F(T_b)$ for all dates and reports the largest value as if the date had been known rejects a true $H_0$ far too often. In the simulation of \cref{tab:crit}, this happens in \NaiveSize\ of samples instead of 5\%. Even a date taken from history, such as the start of a crisis, is not free of this problem if it was selected because the data behave differently afterwards.
+
+\begin{illustration}
+A regression with $K=2$ and $T=120$ has $\RSS=1500$. Splitting at a date set in advance gives $\RSS_1=760$ and $\RSS_2=640$. Then
+\begin{equation*}
+  F=\frac{(1500-1400)/2}{1400/116}=\frac{50}{12.07}=4.14 .
+\end{equation*}
+The 5\% critical value of $F_{2,116}$ is $3.07$, so constant coefficients are rejected.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why can the numerator of \eqref{eq:chow} not be negative? (b) An analyst plots rolling estimates, sees a jump in 2008, and runs a Chow test for 2008. What is wrong with the reported $p$-value?
+\end{checkpoint}
+
+% =====================================================================
+\section{A break at an unknown date}\label{sec:sup}
+
+If the date is unknown, it must be estimated together with the size of the break. This chapter turns the search over dates, which invalidated the Chow test, into a valid procedure.
+
+\subsection{The supremum statistic}
+
+The idea is to compute the Chow statistic for every possible date, take the largest value, and compare it with the distribution of the \emph{largest} value. A regression needs enough observations on both sides of the break. The dates near the ends of the sample are therefore excluded.
+
+\begin{keyresult}[Key result 3.1: test for a break at an unknown date]
+\begin{equation}\label{eq:sup}
+  \sup F=\max_{\pi_0T\,\le\,T_b\,\le\,(1-\pi_0)T}F(T_b) .
+\end{equation}
+Reject constant coefficients if $K\times\sup F$ exceeds the critical value of \cref{tab:crit}, which applies to a trimming of $\pi_0=0.15$. The robust version uses $\sup W$, the largest value of \eqref{eq:wald}, with the same critical values.
+\end{keyresult}
+
+\begin{table}[H]
+\centering\small
+\caption{Critical values for a break in $K$ coefficients at an unknown date with 15\% trimming. The last column gives the $\chi^2_K$ value for a known date. Source: \citet{andrews1993}, corrected in \citet{andrews2003}; the values were reproduced by simulation with $T=1000$.}\label{tab:crit}
+\input{tables/theory_crit.tex}
+\end{table}
+
+\paragraph{Reading the result.}
+For $K=2$ the critical value rises from 5.99 to 11.72. The difference is the price of the search. It is smaller than a correction for hundreds of independent tests would require, because the statistics of neighbouring dates use almost the same observations and are highly correlated. A smaller $\pi_0$ admits more dates and raises the critical values further.
+
+\subsection{Estimating the date}
+
+The natural estimate of the date is the one that gives the best fit:
+\begin{equation}\label{eq:date}
+  \hat T_b=\arg\min_{T_b}\big[\RSS_1(T_b)+\RSS_2(T_b)\big] .
+\end{equation}
+This is also the date at which $F(T_b)$ is largest. To see this, divide the numerator and the denominator of \eqref{eq:chow} by $\RSS_1+\RSS_2$:
+\begin{equation}\label{eq:mono}
+  F(T_b)=\frac{T-2K}{K}\left(\frac{\RSS}{\RSS_1(T_b)+\RSS_2(T_b)}-1\right) .
+\end{equation}
+$\RSS$ does not depend on the date, so $F$ rises when the sum $\RSS_1+\RSS_2$ falls. The robust statistic $W$ can select a different date.
+
+\Cref{fig:curve} shows both cases for the same simulated regressor and errors. Without a break, the curve stays low. With a break, it rises towards the true date and falls afterwards. The shape of the curve is informative: a sharp peak indicates a well-determined date, a wide plateau an uncertain one.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{figures/theory_curve.pdf}
+\caption{Chow statistic $F(T_b)$ for all admissible dates, with and without a break in the slope of 0.5 at period 120. $K=2$, $T=240$, trimming 15\%. The dashed line is the 5\% critical value for the maximum, $11.72/2$. Simulated data.}\label{fig:curve}
+\end{figure}
+
+\subsection{How well does it work?}
+
+\Cref{tab:power} reports a simulation with the scale of monthly industry returns. The columns with $\delta=0$ confirm that the test rejects a true null hypothesis in about 5\% of samples. Its power grows with the size of the break and with the sample. A break of 0.4 in the slope is found in \PowSmall\ of samples with ten years of monthly data and in \PowLarge\ with forty years.
+
+The accuracy of the date behaves differently. With $\delta=0.6$, the estimate lies within one year of the truth in \NearShort\ of samples for $T=120$ and in \NearLong\ for $T=480$. More data far from the break help to estimate the two coefficients but say little about the exact moment of the change. Accuracy depends on the size of the break relative to the noise, not on the length of the sample.
+
+\begin{table}[H]
+\centering\small
+\caption{Rejection rate of the $\sup F$ test at the 5\% level and share of samples in which $\hat T_b$ lies within 12 periods of the true date. One break of size $\delta$ in the slope in the middle of the sample. Standard deviations: 4.5 for the regressor, 3.5 for the error. 10,000 samples per cell. Simulated data.}\label{tab:power}
+\input{tables/theory_power.tex}
+\end{table}
+
+\subsection{Uncertainty about the date}
+
+An estimated date should be reported with an interval. \citet{bai1997} shows that, with constant error variance $\sigma^2$ and $Q=\E[x_tx_t']$, a 95\% confidence interval is approximately
+\begin{equation}\label{eq:ci-date}
+  \hat T_b\ \pm\ \frac{11.03\,\hat\sigma^2}{\hat\delta'\hat Q\,\hat\delta} .
+\end{equation}
+The number $11.03$ is a quantile of the non-standard distribution of the estimated date and takes the place of $1.96$. The result is rounded up to whole periods. The denominator is the average squared change in the regression line caused by the break. For a break in the slope alone and a regressor with mean zero, it equals $\delta^2\sigma_x^2$. The interval is narrow if the break is large relative to the noise. The sample size $T$ does not appear in it, which explains the pattern in \cref{tab:power}.
+
+With $\sigma=3.5$, $\sigma_x=4.5$ and $\delta=0.6$, the half-width is $11.03\times12.25/(0.36\times20.25)=18.5$, that is, 19 periods. In a simulation with these values and $T=480$, the median half-width is \BaiHalf\ and the interval contains the true date in \BaiCover\ of samples. For $\delta=0.3$ the half-width would be four times as large, about six years of monthly data. Statements such as ``beta changed in October 2008'' are rarely justified by the data alone.
+
+\begin{illustration}
+A regression with $K=2$ and $T=200$ has $\RSS=2000$. For five candidate dates, $\RSS_1+\RSS_2$ equals 1960, 1930, 1890, 1920 and 1970. The smallest sum belongs to the third date, so $\hat T_b$ is this date. By \eqref{eq:mono}, $\sup F=\tfrac{196}{2}\,(2000/1890-1)=5.70$ and $K\times\sup F=11.41$. This is below 11.72: constant coefficients are not rejected at 5\%. An analyst who treated the date as known would compare 11.41 with 5.99 and reject.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why must the ends of the sample be excluded? (b) The curve $F(T_b)$ has a flat maximum that extends over eight years. How would you report the estimated break date?
+\end{checkpoint}
+
+% =====================================================================
+\section{Several breaks}\label{sec:multi}
+
+The test of Chapter 3 is designed for one break. This chapter shows what happens when there are more, explains how to locate several breaks, and asks when a model with breaks is the right description at all.
+
+\subsection{When a test for one break fails}
+
+Suppose that a coefficient falls and later returns to its old value. For any single date, the observations before and after are then a mixture of both values. By \eqref{eq:avg-one}, the two estimates are similar averages, and their difference is small although the coefficient changed twice. \Cref{tab:shapes} confirms this. A single change of 0.4 is found in \ShapeOne\ of samples. A fall of the same size followed by a recovery is found in \ShapeTwo, and an episode that lasts one tenth of the sample in only \ShapeThree. Failure to reject does not show that a coefficient is constant. It shows that no \emph{single} shift explains the data much better.
+
+\begin{table}[H]
+\centering\small
+\caption{Share of samples in which the $\sup F$ test for one break rejects constant coefficients at 5\%, for four paths of the slope. $K=2$, $T=480$, 10,000 samples per row, same scale as in \cref{tab:power}. Simulated data.}\label{tab:shapes}
+\input{tables/theory_shapes.tex}
+\end{table}
+
+\subsection{Locating several breaks}
+
+With $n$ breaks at $T_1<\dots<T_n$, and with $T_0=0$ and $T_{n+1}=T$, the best dates minimise the total sum of squares \citep{bai1998}:
+\begin{equation}\label{eq:multi}
+  (\hat T_1,\dots,\hat T_n)=\arg\min_{T_1<\dots<T_n}\ \sum_{j=1}^{n+1}\RSS(T_{j-1},T_j) .
+\end{equation}
+Each regime must have a minimum length. Trying all combinations is slow: with $T=500$ there are more than 20 million ways to place three breaks. \citet{bai2003} use a simple property instead. Let $C_n(j)$ be the lowest total for the first $j$ observations with $n$ breaks. If the last break is at date $i$, then the first $i$ observations must themselves be divided in the best way with $n-1$ breaks. Otherwise, the total could be improved. Hence
+\begin{equation}\label{eq:dp}
+  C_0(j)=\RSS(0,j), \qquad C_n(j)=\min_{i<j}\big[C_{n-1}(i)+\RSS(i,j)\big] .
+\end{equation}
+The sums $\RSS(i,j)$ are computed once for all pairs. The solution for $n$ breaks then follows from that for $n-1$, and the computation takes seconds. This principle is called dynamic programming.
+
+\begin{illustration}\label{ill:dp}
+Let $y=(1,2,1,5,6,5,2,1)$ and let the only regressor be a constant, so $\RSS(i,j)$ is the sum of squared deviations from the mean of the segment. Each segment has at least two observations. For one break in the full series, the best date is 3 with $C_1(8)=0.67+18.80=19.47$, compared with $C_0(8)=30.88$ without a break. For two breaks, \eqref{eq:dp} requires only the best one-break solutions for the first $i$ observations:
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Last break $i$ & $C_1(i)$ & $\RSS(i,8)$ & Sum \\
+\midrule
+4 & 8.50 & 17.00 & 25.50 \\
+5 & 1.17 & 8.67 & 9.83 \\
+6 & 1.33 & 0.50 & \textbf{1.83} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The minimum is at $i=6$. The best division of the first six observations is known from the previous step: a break at 3. The solution is $\hat T_1=3$ and $\hat T_2=6$, with $C_2(8)=1.83$. One break leaves most of the variation unexplained because the level rises and then returns.
+\end{illustration}
+
+\subsection{Choosing the number of breaks}
+
+Each additional break lowers the total sum of squares, so the fit alone cannot determine $n$. Two approaches are common.
+
+The first is an information criterion. A model with $n$ breaks has $(n+1)K$ coefficients and $n$ dates:
+\begin{equation}\label{eq:bic}
+  BIC(n)=\ln\Big(\frac{C_n(T)}{T}\Big)+\frac{\big[(n+1)K+n\big]\ln T}{T} .
+\end{equation}
+The number of breaks with the lowest value is chosen. The penalty is severe: with $K=2$, each break counts as three parameters.
+
+The second is a test of $n$ breaks against none,
+\begin{equation}\label{eq:fn}
+  F(n)=\frac{\big[\RSS-C_n(T)\big]/(nK)}{C_n(T)/[T-(n+1)K]} .
+\end{equation}
+For $n=1$ this is $\sup F$. A larger $n$ involves a wider search and needs its own critical values, given by \citet{bai1998}. They can also be simulated. The fixed-regressor bootstrap of \citet{hansen2000} keeps the regressors, replaces the dependent variable by residuals multiplied by random draws with mean zero and variance one, and recomputes the statistic many times. The artificial samples contain no break but preserve changes in volatility, so the resulting $p$-value is robust to them.
+
+\begin{keyresult}[Key result 4.1: procedure for unknown breaks]
+Compute \eqref{eq:dp} for $n=0,1,2,\dots$ Test $n=1$ and $n=2$ against no break with \eqref{eq:fn}. Choose $n$ with \eqref{eq:bic}, and report the solutions for neighbouring values of $n$, the subsample used and the minimum length of a regime.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+The two approaches answer different questions and can disagree. The test asks whether constant coefficients can be rejected. The criterion asks whether the gain in fit justifies the additional parameters. A clear rejection together with $n=0$ chosen by the BIC means that the coefficients are not constant, but that a model with sudden breaks describes the change inefficiently.
+
+\subsection{Breaks or drift?}
+
+A break model assumes that a coefficient is constant for years, jumps on one day and is constant again. This suits a change of regulation or of an exchange-rate system. It suits the risk of a firm less well, which changes as its debt and its business change. The last row of \cref{tab:shapes} shows a slope that follows a random walk with small monthly steps. It has no break at all, yet the test rejects in \ShapeWalk\ of samples. A rejection is therefore evidence against constancy, not evidence for a break. The break dates found in such data mark the periods in which the drift happened to be fast. The alternative is to model the drift itself. This requires a method that tracks a quantity which is never observed, the subject of Week 4; Week 5 applies it to regression coefficients.
+
+\begin{illustration}
+For $K=2$ and $T=200$ the lowest totals are $C_0(T)=2000$, $C_1(T)=1890$ and $C_2(T)=1740$. With $\ln(200)/200=0.0265$ and 2, 5 and 8 parameters, \eqref{eq:bic} gives $BIC(0)=2.3026+0.0530=2.3556$, $BIC(1)=2.2460+0.1325=2.3785$ and $BIC(2)=2.1633+0.2119=2.3752$. The criterion selects no break. The second break, however, improves the fit more (150) than the first (110). This pattern points to two changes in opposite directions, which a test for one break tends to miss. The statistic \eqref{eq:fn} for two breaks is $F(2)=\tfrac{260/4}{1740/194}=7.25$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) A slope rises from 1.0 to 1.4 and returns to 1.0 after a short time. Why is the $\sup F$ test likely to miss this? (b) How would a slowly drifting coefficient appear in the results of the procedure in Key result 4.1?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+OLS under a break: weighted average of the regimes & \eqref{eq:avg}, \eqref{eq:avg-one} \\
+Rolling estimates: overlap creates waves & \eqref{eq:roll}, \eqref{eq:overlap} \\
+Old observations help if the break is smaller than its standard error & \eqref{eq:rule} \\
+Known date: Chow test and robust Wald test & \eqref{eq:chow}, \eqref{eq:wald} \\
+Unknown date: $\sup F$ with its own critical values & \eqref{eq:sup}, \eqref{eq:date} \\
+Confidence interval for a break date & \eqref{eq:ci-date} \\
+Several breaks: dynamic programming, BIC, test against no break & \eqref{eq:dp}, \eqref{eq:bic}, \eqref{eq:fn} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: is the beta of banks stable?}\label{sec:case}
+
+\subsection{The question}
+
+A regulator needs the cost of equity of US banks and uses the CAPM (EMiF I, Week 6). The market beta must be estimated from past returns, and the estimation window has to be chosen. If beta is stable, a long sample is best. If it has changed, a long sample gives an average that applies to no period. \citet{fama1997} show that estimates of the cost of equity for industries are imprecise, partly because their betas vary over time. We ask whether the market beta of the US banking industry has been stable since 1963.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week03\_data.xlsx} contains \CaseT\ monthly returns from July 1963 to October 2026 for the value-weighted portfolio of US banks and for the market, both in excess of the Treasury bill rate. The data are real and come from \citet{frenchdata}. The regression is the CAPM regression with $K=2$ coefficients,
+\begin{equation*}
+  R^e_{\text{banks},t}=\alpha+\beta R^e_{m,t}+\varepsilon_t .
+\end{equation*}
+All results below are produced by the notebook \texttt{week03\_case\_study.ipynb}.
+
+\subsection{Constant and rolling beta}
+
+The full-sample estimate is $\hat\beta=\BetaAll$ with a robust standard error of \BetaAllSe. It suggests that banks are about as risky as the market and that this is known precisely. \Cref{fig:case-rolling} gives a different impression. The 60-month beta falls to \RollMin\ in \RollMinDate\ and reaches \RollMax\ in \RollMaxDate. At the end of the sample it is \RollLast.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/case_rolling.pdf}
+\caption{Beta of US banks from 60-month rolling regressions, with 95\% intervals based on White standard errors, and full-sample estimate. Source: \citet{frenchdata}.}\label{fig:case-rolling}
+\end{figure}
+
+The interval excludes the full-sample value in \RollOutside\% of the windows, instead of the 5\% expected if beta were constant. The comparison is informal: neighbouring windows overlap, so by \eqref{eq:overlap} these cases are not independent. A formal test is needed.
+
+\subsection{A break in September 2008?}
+
+We set a date before computing any test: the failure of Lehman Brothers in September 2008. The first regime ends in August 2008. Beta rises from \ChowBa\ to \ChowBb. The Chow test gives $F=\ChowF$ with a $p$-value of \ChowP, which rejects constant coefficients at 5\%. The robust Wald statistic \eqref{eq:wald} is \ChowW\ with a $p$-value of \ChowWp, which does not. The two differ because the volatility of bank returns was extreme around 2008, and the first test ignores this. We rely on the robust result: there is no clear evidence of a break at this date.
+
+Even the date deserves criticism. September 2008 is known in advance only in a limited sense. It was chosen because it is remembered as a turning point for banks.
+
+\subsection{A break at an unknown date?}
+
+\Cref{fig:case-curve} shows both statistics for all dates between 1973 and 2017. The largest value of $K\times F$ is \SupF, for a first regime that ends in \SupFdate. It exceeds 11.72. The largest robust statistic, at the same date, is \SupW\ and does not. Allowing for changing volatility, the hypothesis of a constant beta is not rejected against a single break. The curve also has a second feature: it is high on a plateau from about 2002 to 2008 and close to zero before 1998.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/case_curve.pdf}
+\caption{Statistics for a break in the constant and the beta of US banks at each possible date, July 1963 to October 2026, with 15\% trimming. Critical values from \cref{tab:crit}. Source: \citet{frenchdata}.}\label{fig:case-curve}
+\end{figure}
+
+\subsection{One break or several?}
+
+\Cref{fig:case-rolling} suggests a fall and a recovery, the pattern for which Chapter 4 warns that a test for one break has little power. \Cref{tab:case-breaks} reports the best partitions. With two breaks in the full sample, beta is \TwoA\ until October 1998, \TwoB\ until October 2008 and \TwoC\ afterwards. The second break lowers the sum of squares more than the first. The bootstrap test gives a $p$-value of \BootPoneFull\ for one break against none and \BootPtwoFull\ for two breaks against none. Constant coefficients are therefore rejected once two breaks are allowed.
+
+\begin{table}[H]
+\centering\small
+\caption{Best partitions for the regression of bank returns on the market. Residual sums of squares in squared percentage points. An asterisk marks the lowest BIC, computed with \eqref{eq:bic}. Each regime contains at least 15\% of the observations.}\label{tab:case-breaks}
+\input{tables/case_breaks.tex}
+\end{table}
+
+The dates are uncertain. By \eqref{eq:ci-date}, the interval around the first date extends \HalfOne\ months to each side, from \HalfOneA\ to \HalfOneB, and the one around the second \HalfTwo\ months. The formula assumes constant volatility, so these values are only a rough guide.
+
+The BIC disagrees. In the full sample it selects no break, with two breaks a close second (a difference of \BicGap). In the sample that starts in 1990 it selects two, and the test again rejects constancy against two breaks ($p$-value \BootPtwoLate) but not clearly against one (\BootPoneLate). The conclusion about the \emph{number} of breaks thus depends on the sample. The low beta between about 1999 and 2008 appears in every specification with at least two breaks.
+
+\subsection{Interpretation}
+
+The beta of US banks has not been constant. The evidence does not come from a single event such as the crisis of 2008. It comes from a decade of low beta before the crisis and a return to higher values after it. A regulator who estimated beta in 2006 with recent data would have found values close to the lowest of the whole sample, shortly before bank shares collapsed.
+
+The consequences are large. With an assumed equity premium of 5\% per year, the full-sample beta implies a cost of equity of \CoeAll\% above the risk-free rate. The 60-month estimates imply between \CoeMin\% and \CoeMax\%, and the most recent one \CoeLast\%. \Cref{fig:case-regimes} compares the descriptions of beta. The two break models agree on the period after 2008 and disagree on when beta fell and on its level before. Both replace what looks like a gradual movement by steps, and the estimated dates carry considerable uncertainty.
+
+For the regulator, three conclusions follow. The full-sample estimate should not be used without qualification. No break model is clearly the best description, so the choice of regimes should be reported together with its alternatives. A model in which beta drifts may describe the data better; Week 5 estimates it on the same data. These results describe an industry portfolio whose members changed over sixty years. They do not explain why beta moved.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/case_regimes.pdf}
+\caption{Four descriptions of the beta of US banks: 60-month windows, regimes from the best model with two breaks in two samples, and the full-sample estimate. Source: \citet{frenchdata}.}\label{fig:case-regimes}
+\end{figure}
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item Did the business of banks become riskier after 2008, or did the fall in the value of their equity raise their leverage and therefore their beta? Which data would separate the two?
+  \item The conclusion depends on whether the sample starts in 1963 or in 1990. Is it legitimate to choose the start after seeing \cref{fig:case-rolling}?
+  \item Which beta should enter a cost of equity that is used today? Use \eqref{eq:rule} in your answer.
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

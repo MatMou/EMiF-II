@@ -1,0 +1,134 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\usepackage{needspace}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\chap}[2]{\paragraph{Chapter #1: #2}}
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{}{Syllabus}
+\title{\textbf{Empirical Methods in Finance II}\\[4pt]\large MSc in Finance, methods module. Syllabus, academic year [YEAR]}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Course code & [COURSE CODE] \\
+Level & MSc in Finance, second methods module, intermediate level \\
+Credits and workload & 6 ECTS, about 150 hours; 11 weeks, one 3-hour session per week (90 minutes lecture, 90 minutes lab) \\
+Prerequisite course & Empirical Methods in Finance I (EMiF I) \\
+Language & English \\
+Software & Python 3.12; Microsoft Excel with Solver \\
+Assessment & Problem sets 30\%, replication report 25\%, research project 35\%, lab participation 10\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Course description}
+Most models of Empirical Methods in Finance I had two properties: they described one relation at a time, and their parameters were constant. Financial data contradict both. The beta of banks doubled between 2005 and 2009, bonds stopped protecting stocks in 2022, and in a crisis industries that seemed unrelated lose value together. This second module teaches the models that describe such changes, and uses them to measure systemic risk.
+
+The module has four parts. Part I treats series that share a long-run relation, with cointegration and vector error-correction models. Part II lets parameters change over time: it moves from structural breaks to the Kalman filter, and then to time-varying parameter models for one equation and for a system. Part III models the joint volatility of several assets with BEKK, CCC and DCC models. Part IV combines these tools: tail risk, market-based measures of systemic risk, and networks of volatility connectedness. Each week introduces one topic. The lecture notes derive the key formulas, and their last chapter applies them to a question answered with data, which you work through in a Python notebook.
+
+\section{Prerequisites}
+You should be able to do the following on the first day, at the level of EMiF I: estimate and interpret a multiple regression in matrix form with robust standard errors; estimate a market beta; estimate AR and GARCH(1,1) models and explain their likelihood; estimate a VAR and read its impulse responses; and load, merge and plot data with \texttt{pandas}. Matrix multiplication and inversion, eigenvalues and partial derivatives are used without review. The conditional mean of a bivariate normal distribution is reviewed in Week 4.
+
+\section{Course learning objectives}
+\begin{objectives}
+By the end of the module, you will be able to:
+\begin{enumerate}[label=CLO\arabic*,leftmargin=3.8em]
+  \item Test for long-run relations between financial series and model the return to them with a VECM.
+  \item Diagnose parameter instability and choose between constant, break and time-varying models.
+  \item Formulate models with unobserved components in state-space form and estimate them with the Kalman filter, from a single series to a TVP-VAR.
+  \item Specify, estimate and compare multivariate volatility and correlation models (BEKK, CCC, DCC).
+  \item Measure tail risk, unconditionally and conditionally, and backtest the measures.
+  \item Evaluate market-based measures of systemic risk and connectedness, including what they cannot show.
+  \item Produce a reproducible empirical study whose code runs from the raw data to every number, and replicate a published result.
+\end{enumerate}
+\end{objectives}
+
+\section{Weekly schedule}
+Each week has one session and one set of materials. Weekly problem sets contain five problems, of which the table names three.
+
+\begin{footnotesize}
+\begin{longtable}{@{}p{0.05\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
+\toprule
+Week & Topic & Main concepts & Problem set & Study case \\
+\midrule
+\endhead
+\multicolumn{5}{@{}l}{\textbf{Part I: Long-run relations}} \\*
+1 & Unit Roots and Cointegration & Integrated series; unit-root tests; spurious regression; cointegration; Engle--Granger procedure & Variance of a random walk; ADF by hand; Engle--Granger in Excel & Do stock prices and dividends share a trend? \\
+2 & Vector Error-Correction Models & From VAR to VECM; Johansen test; adjustment speeds; half-life; impulse responses & Derive the VECM; half-life and trace test by hand; error correction in Excel & Do long and short interest rates move together? \\
+\addlinespace\multicolumn{5}{@{}l}{\textbf{Part II: Time-varying parameters}} \\*
+3 & Parameter Instability and Structural Breaks & Rolling and expanding windows; Chow test; unknown break dates; multiple breaks & Bias from an ignored break; Chow test by hand; sup-$F$ in Excel & Is the beta of banks stable? \\
+4 & State-Space Models and the Kalman Filter & Signal and noise; local level model; filtering; smoothing; likelihood by prediction errors & Derive the updating step; filter four observations by hand; local level in Excel & What is the trend in market volatility? \\
+5 & Time-Varying Parameter Models I: Univariate & Random-walk coefficients; Kalman filter for regressions; constancy tests; forgetting factors & Derive the recursion; two filter steps by hand; a time-varying beta in Excel & How did the beta of banks evolve through crises? \\
+6 & Time-Varying Parameter Models II: Multivariate & TVP-VAR; forgetting and decay factors; time-varying covariance and impulse responses & Count parameters; one TVP-VAR update by hand; time-varying responses in Excel & Has the link between interest rates and stocks changed? \\
+\addlinespace\multicolumn{5}{@{}l}{\textbf{Part III: Multivariate volatility}} \\*
+7 & Multivariate Volatility I: VECH and BEKK & Conditional covariance matrix; positive definiteness; EWMA; VECH; BEKK; volatility spillovers & Expand a bivariate BEKK; one update by hand; EWMA covariance in Excel & Does volatility spill over from banks to other industries? \\
+8 & Multivariate Volatility II: CCC and DCC & Variance--correlation decomposition; CCC; DCC; asymmetric DCC; model comparison; hedging & Two-step likelihood; one DCC update by hand; hedge ratios in Excel & When do bonds hedge stocks? \\
+\addlinespace\multicolumn{5}{@{}l}{\textbf{Part IV: Tail and systemic risk}} \\*
+9 & Tail Risk & Value at risk; expected shortfall; filtered historical simulation; backtesting; quantile regression & Derive normal ES; two backtests by hand; VaR models in Excel & Do VaR models hold in a crisis? \\
+10 & Systemic Risk I: Market-Based Measures & Exposure and contribution; marginal expected shortfall; SRISK; CoVaR and $\Delta$CoVaR & MES under normality; SRISK by hand; MES against beta in Excel & Which financial industries carry systemic risk? \\
+11 & Systemic Risk II: Connectedness and Networks & Generalised variance decomposition; spillover table; net transmitters; TVP-VAR connectedness & Rows and columns of a spillover table; two-variable decomposition; a network in Excel & How does connectedness change in a crisis? \\
+\bottomrule
+\end{longtable}
+\end{footnotesize}
+
+\section{Course materials}
+Each week you receive five items. The lecture notes (15 to 20 pages) build the theory in steps and end with the study case. The problem set contains five problems, from derivations to data work and interpretation; its data are in an Excel workbook whose README sheet documents sources, units and retrieval dates. The solution set is released after the lab in which the problem set is discussed. The Jupyter notebook carries out the study case and produces every number, table and figure reported in it.
+
+No single textbook covers the module. The main references are \citet{tsay2010} for multivariate time series and volatility, \citet{lutkepohl2005} for VAR and VECM, \citet{durbin2012} for state-space models and \citet{kilian2017} for structural and time-varying VARs. \citet{benoit2017} survey the systemic risk measures, and \citet{bauwens2006} the multivariate GARCH models. The readings of each week are listed below.
+
+\begin{small}
+\begin{longtable}{@{}p{0.07\linewidth}p{0.86\linewidth}@{}}
+\toprule
+Week & Readings \\
+\midrule
+\endhead
+1 & \citet{engle1987}; \citet{granger1974}; \citet{dickey1979}; \citet{tsay2010}, chapters 2 and 8; \citet{campbell1987}. \\
+2 & \citet{johansen1991}; \citet{lutkepohl2005}, chapters 6--8; \citet{tsay2010}, chapter 8; \citet{campbell1987}. \\
+3 & \citet{andrews1993}; \citet{bai1998}; \citet{hansen2000}; \citet{chow1960}; \citet{fama1997}. \\
+4 & \citet{durbin2012}, chapters 2 and 4; \citet{kalman1960}; \citet{muth1960}; \citet{tsay2010}, chapter 11. \\
+5 & \citet{durbin2012}, chapters 3 and 7; \citet{stock1998}; \citet{koop2013}; \citet{ferson1996}. \\
+6 & \citet{primiceri2005}; \citet{koop2013}; \citet{kilian2017}, chapter 18; \citet{campbell2017}; \citet{baele2010}. \\
+7 & \citet{englekroner1995}; \citet{bauwens2006}; \citet{bollerslev1988}; \citet{patton2011}; \citet{tsay2010}, chapter 10. \\
+8 & \citet{engle2002}; \citet{bollerslev1990}; \citet{cappiello2006}; \citet{englecolacito2006}; \citet{campbell2017}; \citet{forbes2002}. \\
+9 & \citet{artzner1999}; \citet{kupiec1995}; \citet{christoffersen1998}; \citet{koenker1978}; \citet{mcneil2000}; \citet{englemanganelli2004}; \citet{tsay2010}, chapter 7. \\
+10 & \citet{benoit2017}; \citet{acharya2017}; \citet{brownlees2016}; \citet{adrian2016}; \citet{danielsson2016}; \citet{loffler2018}. \\
+11 & \citet{diebold2012}; \citet{diebold2014}; \citet{antonakakis2020}; \citet{billio2012}; \citet{demirer2018}; \citet{acemoglu2015}. \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+\section{Data}
+All study cases use public data: the Kenneth R.\ French Data Library \citep{frenchdata}, the interest rate, price and dividend series published by Amit Goyal \citep{goyaldata}, and US Treasury yields \citep{treasurydata}. No licensed database is required. Simulated data are used only where the true parameter must be known, and are always labelled as simulated.
+
+\section{Software}
+The module uses Python 3.12 or later with \texttt{pandas}, \texttt{numpy}, \texttt{scipy}, \texttt{statsmodels}, \texttt{numba}, \texttt{matplotlib} and \texttt{openpyxl}, and Microsoft Excel with Solver. The TVP-VAR, BEKK, DCC and connectedness estimators are written as plain functions in the notebooks, so that every step can be read. The file \texttt{requirements.txt} in the course repository lists the versions used.
+
+\section{Assessment}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+Component & Weight & Due & Objectives assessed \\
+\midrule
+Problem set 1 (Weeks 1--4) & 15\% & Week 5 & CLO1, CLO2, CLO3 \\
+Problem set 2 (Weeks 5--8) & 15\% & Week 9 & CLO2, CLO3, CLO4 \\
+Replication report & 25\% & Week 11 & CLO7 \\
+Research project & 35\% & Two weeks after Week 11 & CLO3, CLO4, CLO5, CLO6, CLO7 \\
+Lab participation & 10\% & Weekly & CLO5, CLO6, CLO7 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The replication report reproduces one published table, assigned in Week 6, and accounts for each difference from the original. The research project answers an original question in 4{,}000 words and must use at least one method from this module. A one-page proposal, which states the question, the model, the simpler benchmark it is compared with, and the data source, is discussed in the lab of Week 8. Code that does not run scores zero for the component it supports, the standard applied by journals to replication packages \citep{vilhuber2020}.
+
+\section{Organisation and policies}
+[POLICY: attendance] [POLICY: late submission] [POLICY: academic integrity] [POLICY: use of language models]
+
+\bibliography{references}
+\end{document}
