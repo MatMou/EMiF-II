@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 3: Parameter Instability and Structural Breaks | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 3 of Empirical Methods in Finance II: Whether a coefficient has changed, when it changed, and what a constant estimate hides about bank betas.">
+<meta property="og:title" content="Week 3: Parameter Instability and Structural Breaks | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 3 of Empirical Methods in Finance II: Whether a coefficient has changed, when it changed, and what a constant estimate hides about bank betas.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Time-varying parameters</a> <span aria-hidden="true">/</span> <span>Week 3</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">3</span>
+    <div>
+      <h1><span class="visually-hidden">Week 3: </span>Parameter Instability and Structural Breaks</h1>
+      <p class="week-lede">Whether a coefficient has changed, when it changed, and what a constant estimate hides about bank betas.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Show what OLS estimates when a parameter changes during the sample</li><li>Test for breaks at known and unknown dates</li><li>Evaluate whether evidence of instability calls for a break, a shorter window or a time-varying model</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>OLS under a break</h3><p>The full-sample estimate is a matrix-weighted average of the regime estimates. With one regressor and no constant, <span class="math display">\hat\beta=(1-\omega)\,\hat\beta_{(1)}+\omega\,\hat\beta_{(2)}, \qquad \omega=\frac{\sum_{t&gt;T_b}x_t^2}{\sum_{t=1}^{T}x_t^2} .</span></p></div><div class="idea"><h3>When old observations help</h3><p>Observations from before the break reduce the mean squared error of the current coefficient if <span class="math display">\delta^2&lt;\sigma^2\Big(\frac1{S_1}+\frac1{S_2}\Big)=\operatorname{Var}\big(\hat\beta_{(2)}-\hat\beta_{(1)}\big).</span></p></div><div class="idea"><h3>Chow test</h3><p><span class="math display">F(T_b)=\frac{\big[\mathit{RSS}-(\mathit{RSS}_1+\mathit{RSS}_2)\big]/K}{(\mathit{RSS}_1+\mathit{RSS}_2)/(T-2K)} .</span> If <span class="math inline">H_0</span> is true, the errors are normal and their variance is the same in both regimes, <span class="math inline">F(T_b)</span> follows an <span class="math inline">F_{K,\,T-2K}</span> distribution. In large samples <span class="math inline">K\times F(T_b)</span> is approximately <span class="math inline">\chi^2_K</span>.</p></div><div class="idea"><h3>Test for a break at an unknown date</h3><p><span class="math display">\sup F=\max_{\pi_0T\,\le\,T_b\,\le\,(1-\pi_0)T}F(T_b) .</span> Reject constant coefficients if <span class="math inline">K\times\sup F</span> exceeds the critical value of Table 2 of the lecture notes, which applies to a trimming of <span class="math inline">\pi_0=0.15</span>. The robust version uses <span class="math inline">\sup W</span>, the largest value of (2.4) of the lecture notes, with the same critical values.</p></div><div class="idea"><h3>Procedure for unknown breaks</h3><p>Compute (4.2) of the lecture notes for <span class="math inline">n=0,1,2,\dots</span> Test <span class="math inline">n=1</span> and <span class="math inline">n=2</span> against no break with (4.4) of the lecture notes. Choose <span class="math inline">n</span> with (4.3) of the lecture notes, and report the solutions for neighbouring values of <span class="math inline">n</span>, the subsample used and the minimum length of a regime.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>What a constant-parameter model hides</li><li>A break at a known date</li><li>A break at an unknown date</li><li>Several breaks</li><li>Study case: is the beta of banks stable?</li></ol>
+      <h2>Study case: is the beta of banks stable?</h2>
+      <p>A regulator needs the cost of equity of US banks and uses the CAPM (EMiF I, Week 6). The market beta must be estimated from past returns, and the estimation window has to be chosen. If beta is stable, a long sample is best. If it has changed, a long sample gives an average that applies to no period. <span class="citation" data-cites="fama1997">Fama and French (1997)</span> show that estimates of the cost of equity for industries are imprecise, partly because their betas vary over time. We ask whether the market beta of the US banking industry has been stable since 1963.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Andrews, Donald W. K. 1993. <span>“Tests for Parameter Instability and Structural Change with Unknown Change Point.”</span> <em>Econometrica</em> 61 (4): 821–56. <a href="https://doi.org/10.2307/2951764">https://doi.org/10.2307/2951764</a>.</li><li>Bai, Jushan, and Pierre Perron. 1998. <span>“Estimating and Testing Linear Models with Multiple Structural Changes.”</span> <em>Econometrica</em> 66 (1): 47–78. <a href="https://doi.org/10.2307/2998540">https://doi.org/10.2307/2998540</a>.</li><li>Hansen, Bruce E. 2000. <span>“Testing for Structural Change in Conditional Models.”</span> <em>Journal of Econometrics</em> 97 (1): 93–115. <a href="https://doi.org/10.1016/S0304-4076(99)00068-8">https://doi.org/10.1016/S0304-4076(99)00068-8</a>.</li><li>Chow, Gregory C. 1960. <span>“Tests of Equality Between Sets of Coefficients in Two Linear Regressions.”</span> <em>Econometrica</em> 28 (3): 591–605. <a href="https://doi.org/10.2307/1910133">https://doi.org/10.2307/1910133</a>.</li><li>Fama, Eugene F., and Kenneth R. French. 1997. <span>“Industry Costs of Equity.”</span> <em>Journal of Financial Economics</em> 43 (2): 153–93. <a href="https://doi.org/10.1016/S0304-405X(96)00896-3">https://doi.org/10.1016/S0304-405X(96)00896-3</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>Did the business of banks become riskier after 2008, or did the fall in the value of their equity raise their leverage and therefore their beta? Which data would separate the two?</p></li>
+<li><p>The conclusion depends on whether the sample starts in 1963 or in 1990. Is it legitimate to choose the start after seeing Figure 3 of the lecture notes?</p></li>
+<li><p>Which beta should enter a cost of equity that is used today? Use (1.8) of the lecture notes in your answer.</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 3">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week03/week03_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week03/week03_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week03/week03_data.xlsx">Data workbook</a><span class="meta">Excel, 34 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week03.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week03/week03_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 330 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week03/week03_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week03/week03_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week03/week03_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Break"><title>Break</title><path class="g-dash" d="M22 2 V26"/><path class="g-main" d="M2 21 H22"/><path class="g-main" d="M22 8 H42"/></svg>
+        <p>Idea of the week: a structural break. A coefficient is constant, then jumps to another value.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week02.html"><span>Previous</span>Week 2: Vector Error-Correction Models</a><a class="pager next" href="week04.html"><span>Next</span>Week 4: State-Space Models and the Kalman Filter</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

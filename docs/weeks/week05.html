@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 5: Time-Varying Parameter Models I: Univariate | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 5 of Empirical Methods in Finance II: A regression whose coefficients drift, applied to the beta of banks through several crises.">
+<meta property="og:title" content="Week 5: Time-Varying Parameter Models I: Univariate | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 5 of Empirical Methods in Finance II: A regression whose coefficients drift, applied to the beta of banks through several crises.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Time-varying parameters</a> <span aria-hidden="true">/</span> <span>Week 5</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">5</span>
+    <div>
+      <h1><span class="visually-hidden">Week 5: </span>Time-Varying Parameter Models I: Univariate</h1>
+      <p class="week-lede">A regression whose coefficients drift, applied to the beta of banks through several crises.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Formulate a time-varying parameter regression as a state-space model and derive its filter</li><li>Estimate a time-varying regression and autoregression by maximum likelihood</li><li>Compare rolling, break and time-varying estimates and choose between them</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>Drift resembles changing volatility</h3><p>A drifting slope produces errors whose variance increases with <span class="math inline">x_t^2</span>. In a regression with constant coefficients, drift therefore appears as heteroskedasticity, and heteroskedasticity can be mistaken for drift.</p></div><div class="idea"><h3>Filter for a TVP regression</h3><p><span class="math display">\begin{aligned}
+  P_{t|t-1} &amp;= P_{t-1|t-1}+Q, \\
+  v_t &amp;= y_t-x_t&#39;\hat\beta_{t-1|t-1}, \qquad F_t=x_t&#39;P_{t|t-1}x_t+\sigma_\varepsilon^2, \\
+  \hat\beta_{t|t} &amp;= \hat\beta_{t-1|t-1}+\frac{P_{t|t-1}x_t}{F_t}\,v_t, \qquad P_{t|t}=P_{t|t-1}-\frac{P_{t|t-1}x_tx_t&#39;P_{t|t-1}}{F_t} . 
+\end{aligned}</span></p></div><div class="idea"><h3>OLS as a special case</h3><p>If <span class="math inline">Q=0</span> and the initial variance is infinite, <span class="math display">\hat\beta_{t|t}=\Big(\sum_{s=1}^{t}x_sx_s&#39;\Big)^{-1}\sum_{s=1}^{t}x_sy_s, \qquad P_{t|t}=\sigma_\varepsilon^2\Big(\sum_{s=1}^{t}x_sx_s&#39;\Big)^{-1} .</span> The filter gives the OLS estimate from the data up to period <span class="math inline">t</span> and its variance.</p></div><div class="idea"><h3>Test for a constant slope</h3><p>Reject <span class="math inline">H_0:\sigma_\eta=0</span> at the 5% level if <span class="math inline">LR</span> exceeds about 1.95, provided that the errors are normal with constant variance (Table 3 of the lecture notes). Otherwise, simulate the critical value from a constant model that preserves the changes in volatility.</p></div><div class="idea"><h3>Filter with a forgetting factor</h3><p>Replace (2.1) of the lecture notes by <span class="math display">P_{t|t-1}=\frac1\lambda\,P_{t-1|t-1}, \qquad 0&lt;\lambda\le1 .</span> The filter then computes the weighted least squares estimate (4.1) of the lecture notes. The weights sum to the effective window <span class="math inline">w_{\text{eff}}=1/(1-\lambda)</span>.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>Coefficients that move</li><li>Filtering a regression</li><li>Estimating the variances</li><li>Forgetting factors and model choice</li><li>Study case: how did the beta of banks evolve through crises?</li></ol>
+      <h2>Study case: how did the beta of banks evolve through crises?</h2>
+      <p>In Week 3, a regulator found that the market beta of US banks had not been constant, but that models with breaks described it poorly. We now estimate a beta for every month and ask two questions. How did beta move before, during and after crises? And does a time-varying beta predict better than a constant one?</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Durbin, James, and Siem Jan Koopman. 2012. <em>Time Series Analysis by State Space Methods</em>. Oxford: Oxford University Press. <a href="https://doi.org/10.1093/acprof:oso/9780199641178.001.0001">https://doi.org/10.1093/acprof:oso/9780199641178.001.0001</a>.</li><li>Stock, James H., and Mark W. Watson. 1998. <span>“Median Unbiased Estimation of Coefficient Variance in a Time-Varying Parameter Model.”</span> <em>Journal of the American Statistical Association</em> 93 (441): 349–58. <a href="https://doi.org/10.1080/01621459.1998.10474116">https://doi.org/10.1080/01621459.1998.10474116</a>.</li><li>Koop, Gary, and Dimitris Korobilis. 2013. <span>“Large Time-Varying Parameter <span>VARs</span>.”</span> <em>Journal of Econometrics</em> 177 (2): 185–98. <a href="https://doi.org/10.1016/j.jeconom.2013.04.007">https://doi.org/10.1016/j.jeconom.2013.04.007</a>.</li><li>Ferson, Wayne E., and Rudi W. Schadt. 1996. <span>“Measuring Fund Strategy and Performance in Changing Economic Conditions.”</span> <em>The Journal of Finance</em> 51 (2): 425–61. <a href="https://doi.org/10.1111/j.1540-6261.1996.tb02690.x">https://doi.org/10.1111/j.1540-6261.1996.tb02690.x</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>Would a supervisor in 2006 have been misled by a correct estimate of beta? Which other measure of risk would have been needed?</p></li>
+<li><p>Does beta rise because the business of banks becomes riskier, or because the value of their equity falls? Which data would separate the two?</p></li>
+<li><p>The random walk allows beta to move without limit. Which alternative would you propose, and what evidence would lead you to prefer it?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 5">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week05/week05_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week05/week05_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week05/week05_data.xlsx">Data workbook</a><span class="meta">Excel, 32 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week05.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week05/week05_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 346 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week05/week05_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week05/week05_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week05/week05_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Drifting coefficient"><title>Drifting coefficient</title><path class="g-band" d="M2 14 C10 9 15 21 22 18 S34 1 42 5 V13 C34 9 29 26 22 26 S10 17 2 22 Z"/><path class="g-main" d="M2 18 C10 13 15 25 22 22 S34 5 42 9"/></svg>
+        <p>Idea of the week: a drifting coefficient, shown with the band of its uncertainty.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week04.html"><span>Previous</span>Week 4: State-Space Models and the Kalman Filter</a><a class="pager next" href="week06.html"><span>Next</span>Week 6: Time-Varying Parameter Models II: Multivariate</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

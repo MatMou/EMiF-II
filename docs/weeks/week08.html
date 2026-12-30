@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 8: Multivariate Volatility II: CCC and DCC | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 8 of Empirical Methods in Finance II: Correlations that change every day, and the periods in which bonds did and did not hedge stocks.">
+<meta property="og:title" content="Week 8: Multivariate Volatility II: CCC and DCC | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 8 of Empirical Methods in Finance II: Correlations that change every day, and the periods in which bonds did and did not hedge stocks.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Multivariate volatility</a> <span aria-hidden="true">/</span> <span>Week 8</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">8</span>
+    <div>
+      <h1><span class="visually-hidden">Week 8: </span>Multivariate Volatility II: CCC and DCC</h1>
+      <p class="week-lede">Correlations that change every day, and the periods in which bonds did and did not hedge stocks.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Derive the decomposition of the likelihood that allows two-step estimation</li><li>Estimate CCC, DCC and asymmetric DCC models</li><li>Evaluate competing covariance models by statistical fit and by their use in hedging</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>Positive definiteness</h3><p>If all volatilities are positive, <span class="math inline">H_t</span> is positive definite if and only if <span class="math inline">C_t</span> is positive definite.</p></div><div class="idea"><h3>DCC(1,1)</h3><p><span class="math display">\begin{aligned}
+  Q_t &amp;= (1-a-b)\,\bar Q+a\,\mathbf z_{t-1}\mathbf z_{t-1}&#39;+b\,Q_{t-1}, \\
+  C_t &amp;= \operatorname{diag}(Q_t)^{-1/2}\,Q_t\,\operatorname{diag}(Q_t)^{-1/2}, \qquad \rho_{ij,t}=\frac{q_{ij,t}}{\sqrt{q_{ii,t}\,q_{jj,t}}}, \\
+  H_t &amp;= D_tC_tD_t . 
+\end{aligned}</span> If <span class="math inline">a\ge0</span>, <span class="math inline">b\ge0</span>, <span class="math inline">a+b&lt;1</span> and <span class="math inline">\bar Q</span> is positive definite, <span class="math inline">C_t</span> is a positive definite correlation matrix for every <span class="math inline">t</span>.</p></div><div class="idea"><h3>Two parts of the likelihood</h3><p><span class="math inline">\ell(\theta,\phi)=\ell_V(\theta)+\ell_C(\theta,\phi)</span> with <span class="math display">\begin{aligned}
+  \ell_V(\theta) &amp;= -\frac12\sum_t\Big[N\ln2\pi+2\ln|D_t|+\mathbf z_t&#39;\mathbf z_t\Big]=\sum_{i=1}^{N}\Big\{-\frac12\sum_t\Big[\ln2\pi+\ln\sigma_{it}^2+\frac{\varepsilon_{it}^2}{\sigma_{it}^2}\Big]\Big\}, \\
+  \ell_C(\theta,\phi) &amp;= -\frac12\sum_t\Big[\ln|C_t|+\mathbf z_t&#39;C_t^{-1}\mathbf z_t-\mathbf z_t&#39;\mathbf z_t\Big] . 
+\end{aligned}</span> <span class="math inline">\theta</span> contains the volatility parameters and <span class="math inline">\phi=(a,b)</span> the correlation parameters.</p></div><div class="idea"><h3>The true covariance matrix gives the lowest variance</h3><p>Let <span class="math inline">w(\hat H)</span> be the weights (4.1) of the lecture notes computed from a matrix <span class="math inline">\hat H</span>. Then <span class="math display">w(\hat H)&#39;\,H\,w(\hat H)\ \ge\ w(H)&#39;\,H\,w(H) ,</span> with equality only if both weights agree. Among several models, the one closest to the true matrix in this sense gives the lowest realised variance.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>Constant conditional correlation</li><li>Dynamic conditional correlation</li><li>Estimation, asymmetry and tests</li><li>Choosing among models</li><li>Study case: when do bonds hedge stocks?</li></ol>
+      <h2>Study case: when do bonds hedge stocks?</h2>
+      <p>A pension fund holds 60% stocks and 40% bonds because it assumes that government bonds rise when stocks fall. In 2008 this was correct: US stocks returned <span class="math inline">-36</span>% and 10-year Treasury bonds <span class="math inline">+21</span>%. In 2022 the fund lost on both sides. We ask in which periods Treasury bonds protected a stock portfolio, and whether an investor could have noticed the change in time. Week 6 studied the same relation with weekly yields; this week adds daily data and a model of the correlation.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Engle, Robert F. 2002. <span>“Dynamic Conditional Correlation: A Simple Class of Multivariate Generalized Autoregressive Conditional Heteroskedasticity Models.”</span> <em>Journal of Business &amp; Economic Statistics</em> 20 (3): 339–50. <a href="https://doi.org/10.1198/073500102288618487">https://doi.org/10.1198/073500102288618487</a>.</li><li>Bollerslev, Tim. 1990. <span>“Modelling the Coherence in Short-Run Nominal Exchange Rates: A Multivariate Generalized Arch Model.”</span> <em>The Review of Economics and Statistics</em> 72 (3): 498–505. <a href="https://doi.org/10.2307/2109358">https://doi.org/10.2307/2109358</a>.</li><li>Cappiello, L., R. F. Engle, and K. Sheppard. 2006. <span>“Asymmetric Dynamics in the Correlations of Global Equity and Bond Returns.”</span> <em>Journal of Financial Econometrics</em> 4 (4): 537–72. <a href="https://doi.org/10.1093/jjfinec/nbl005">https://doi.org/10.1093/jjfinec/nbl005</a>.</li><li>Engle, Robert F., and Riccardo Colacito. 2006. <span>“Testing and Valuing Dynamic Correlations for Asset Allocation.”</span> <em>Journal of Business &amp; Economic Statistics</em> 24 (2): 238–53. <a href="https://doi.org/10.1198/073500106000000017">https://doi.org/10.1198/073500106000000017</a>.</li><li>Campbell, John Y., Adi Sunderam, and Luis M. Viceira. 2017. <span>“Inflation Bets or Deflation Hedges? The Changing Risks of Nominal Bonds.”</span> <em>Critical Finance Review</em> 6 (2): 263–301. <a href="https://doi.org/10.1561/104.00000043">https://doi.org/10.1561/104.00000043</a>.</li><li>Forbes, Kristin J., and Roberto Rigobon. 2002. <span>“No Contagion, Only Interdependence: Measuring Stock Market Comovements.”</span> <em>The Journal of Finance</em> 57 (5): 2223–61. <a href="https://doi.org/10.1111/0022-1082.00494">https://doi.org/10.1111/0022-1082.00494</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>How long did DCC take to signal the change in 2022, and what could have shortened this time? What would be the cost of a faster model?</p></li>
+<li><p>Would the fund have acted on the signal? Consider the positive correlation in spring 2021.</p></li>
+<li><p>Which information besides past returns could help to forecast the correlation of stocks and bonds?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 8">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week08/week08_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week08/week08_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week08/week08_data.xlsx">Data workbook</a><span class="meta">Excel, 561 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week08.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week08/week08_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 499 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week08/week08_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week08/week08_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week08/week08_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Volatility clusters"><title>Volatility clusters</title><path class="g-bar" d="M2 12 V15.8"/><path class="g-bar" d="M4.5 11 V16.7"/><path class="g-bar" d="M7 12 V15.8"/><path class="g-bar" d="M9.5 10 V17.6"/><path class="g-hot" d="M12 5 V22.1"/><path class="g-hot" d="M14.5 2 V24.8"/><path class="g-hot" d="M17 4 V23.0"/><path class="g-hot" d="M19.5 7 V20.3"/><path class="g-bar" d="M22 10 V17.6"/><path class="g-bar" d="M24.5 11 V16.7"/><path class="g-bar" d="M27 12 V15.8"/><path class="g-bar" d="M29.5 12 V15.8"/><path class="g-bar" d="M32 9 V18.5"/><path class="g-hot" d="M34.5 6 V21.2"/><path class="g-bar" d="M37 8 V19.4"/><path class="g-bar" d="M39.5 11 V16.7"/><path class="g-bar" d="M42 12 V15.8"/></svg>
+        <p>Idea of the week: volatility clusters. Large changes follow large changes, in several markets at once.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week07.html"><span>Previous</span>Week 7: Multivariate Volatility I: VECH and BEKK</a><a class="pager next" href="week09.html"><span>Next</span>Week 9: Tail Risk</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

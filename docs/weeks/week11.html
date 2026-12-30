@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 11: Systemic Risk II: Connectedness and Networks | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 11 of Empirical Methods in Finance II: Volatility shocks as a network of industries, and why a high index does not prove contagion.">
+<meta property="og:title" content="Week 11: Systemic Risk II: Connectedness and Networks | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 11 of Empirical Methods in Finance II: Volatility shocks as a network of industries, and why a high index does not prove contagion.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Tail and systemic risk</a> <span aria-hidden="true">/</span> <span>Week 11</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">11</span>
+    <div>
+      <h1><span class="visually-hidden">Week 11: </span>Systemic Risk II: Connectedness and Networks</h1>
+      <p class="week-lede">Volatility shocks as a network of industries, and why a high index does not prove contagion.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Derive the generalised forecast error variance decomposition and the connectedness measures</li><li>Estimate dynamic connectedness with a TVP-VAR</li><li>Evaluate what connectedness reveals about systemic risk and what it cannot show</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>Generalised variance decomposition</h3><p><span class="math display">\theta_{ij}(H)=\frac{\sum_{h=0}^{H-1}\psi_{ij}(h)^2}{\mathrm{MSE}_i(H)}=\frac{\sigma_{jj}^{-1}\sum_{h=0}^{H-1}(\mathbf{e}_i&#39;\Phi_h\Sigma\mathbf{e}_j)^2}{\sum_{h=0}^{H-1}\mathbf{e}_i&#39;\Phi_h\Sigma\Phi_h&#39;\mathbf{e}_i}, \qquad
+  \tilde\theta_{ij}(H)=\frac{\theta_{ij}(H)}{\sum_{k=1}^K\theta_{ik}(H)} .</span> The result does not depend on the order of the variables. If <span class="math inline">\Sigma</span> is diagonal, it equals the Cholesky decomposition.</p></div><div class="idea"><h3>Connectedness measures</h3><p><span class="math display">\begin{aligned}
+  \mathit{FROM}_i &amp;= 100\sum_{j\ne i}\tilde\theta_{ij}, &amp; \mathit{TO}_i &amp;= 100\sum_{j\ne i}\tilde\theta_{ji}, \\
+  \mathit{NET}_i &amp;= \mathit{TO}_i-\mathit{FROM}_i, &amp; \mathit{TCI}&amp;= \frac{100}{K}\sum_{i\ne j}\tilde\theta_{ij} . 
+\end{aligned}</span> They satisfy <span class="math display">\mathit{TCI}=\frac1K\sum_i\mathit{FROM}_i=\frac1K\sum_i\mathit{TO}_i, \qquad \sum_i\mathit{NET}_i=0 .</span></p></div><div class="idea"><h3>Time-varying decomposition</h3><p><span class="math display">\theta_{ij,t}(H)=\frac{\hat\sigma_{jj,t}^{-1}\sum_{h=0}^{H-1}(\mathbf{e}_i&#39;\Phi_{h,t}\hat\Sigma_t\mathbf{e}_j)^2}{\sum_{h=0}^{H-1}\mathbf{e}_i&#39;\Phi_{h,t}\hat\Sigma_t\Phi_{h,t}&#39;\mathbf{e}_i}, \qquad
+  \Phi_{h,t}=\sum_{j=1}^{\min(h,p)}\Phi_{h-j,t}\hat A_{j,t} .</span></p></div><div class="idea"><h3>The table does not identify contagion</h3><p><span class="math inline">\tilde\theta(H)</span> is a function of <span class="math inline">A_1,\dots,A_p</span> and <span class="math inline">\Sigma</span> only. Structural models that imply the same reduced form have the same table, whether the correlation of the shocks arises from a common factor or from immediate effects of one variable on another. A larger variance of a common factor raises the index even if all links are unchanged.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>The generalised variance decomposition</li><li>Measures of connectedness</li><li>Dynamic connectedness</li><li>Networks and interpretation</li><li>Study case: how does connectedness change in a crisis?</li></ol>
+      <h2>Study case: how does connectedness change in a crisis?</h2>
+      <p>A financial stability report needs one indicator of system-wide tension and an explanation of its movements. We measure the connectedness of the volatilities of eight US industries and ask who transmits shocks in a crisis, whether a rise of the index is a sign of contagion, and whether it could serve as a warning.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Diebold, Francis X., and Kamil Yılmaz. 2012. <span>“Better to Give Than to Receive: Predictive Directional Measurement of Volatility Spillovers.”</span> <em>International Journal of Forecasting</em> 28 (1): 57–66. <a href="https://doi.org/10.1016/j.ijforecast.2011.02.006">https://doi.org/10.1016/j.ijforecast.2011.02.006</a>.</li><li>Diebold, Francis X., and Kamil Yılmaz. 2014. <span>“On the Network Topology of Variance Decompositions: Measuring the Connectedness of Financial Firms.”</span> <em>Journal of Econometrics</em> 182 (1): 119–34. <a href="https://doi.org/10.1016/j.jeconom.2014.04.012">https://doi.org/10.1016/j.jeconom.2014.04.012</a>.</li><li>Antonakakis, Nikolaos, Ioannis Chatziantoniou, and David Gabauer. 2020. <span>“Refined Measures of Dynamic Connectedness Based on Time-Varying Parameter Vector Autoregressions.”</span> <em>Journal of Risk and Financial Management</em> 13 (4): 84. <a href="https://doi.org/10.3390/jrfm13040084">https://doi.org/10.3390/jrfm13040084</a>.</li><li>Billio, Monica, Mila Getmansky, Andrew W. Lo, and Loriana Pelizzon. 2012. <span>“Econometric Measures of Connectedness and Systemic Risk in the Finance and Insurance Sectors.”</span> <em>Journal of Financial Economics</em> 104 (3): 535–59. <a href="https://doi.org/10.1016/j.jfineco.2011.12.010">https://doi.org/10.1016/j.jfineco.2011.12.010</a>.</li><li>Demirer, Mert, Francis X. Diebold, Laura Liu, and Kamil Yılmaz. 2018. <span>“Estimating Global Bank Network Connectedness.”</span> <em>Journal of Applied Econometrics</em> 33 (1): 1–15. <a href="https://doi.org/10.1002/jae.2585">https://doi.org/10.1002/jae.2585</a>.</li><li>Acemoglu, Daron, Asuman Ozdaglar, and Alireza Tahbaz-Salehi. 2015. <span>“Systemic Risk and Stability in Financial Networks.”</span> <em>American Economic Review</em> 105 (2): 564–608. <a href="https://doi.org/10.1257/aer.20130456">https://doi.org/10.1257/aer.20130456</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>Would the index have warned a supervisor in 2007? Consider both versions of the TVP-VAR and the false signals.</p></li>
+<li><p>Which information would you add to separate contagion from common exposure?</p></li>
+<li><p>The result depends on the choice of the eight industries. How would you choose the members of the system?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 11">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week11/week11_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week11/week11_problem_set.pdf">Problem set</a><span class="meta">PDF, 2 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week11/week11_data.xlsx">Data workbook</a><span class="meta">Excel, 161 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week11.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week11/week11_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 569 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week11/week11_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week11/week11_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week11/week11_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Network"><title>Network</title><path class="g-axis" d="M6 7 L22 4"/><path class="g-axis" d="M22 4 L38 9"/><path class="g-axis" d="M6 7 L13 23"/><path class="g-axis" d="M22 4 L13 23"/><path class="g-axis" d="M22 4 L31 23"/><path class="g-axis" d="M38 9 L31 23"/><path class="g-axis" d="M13 23 L31 23"/><circle class="g-node" cx="6" cy="7" r="3.4"/><circle class="g-loss" cx="22" cy="4" r="3.4"/><circle class="g-node" cx="38" cy="9" r="3.4"/><circle class="g-node" cx="13" cy="23" r="3.4"/><circle class="g-node" cx="31" cy="23" r="3.4"/></svg>
+        <p>Tool of the week: a network, in which each link is a share of forecast error variance.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week10.html"><span>Previous</span>Week 10: Systemic Risk I: Market-Based Measures</a><span></span></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 10: Systemic Risk I: Market-Based Measures | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 10 of Empirical Methods in Finance II: MES, SRISK and CoVaR: what each one conditions on, and why their rankings of banks disagree.">
+<meta property="og:title" content="Week 10: Systemic Risk I: Market-Based Measures | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 10 of Empirical Methods in Finance II: MES, SRISK and CoVaR: what each one conditions on, and why their rankings of banks disagree.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Tail and systemic risk</a> <span aria-hidden="true">/</span> <span>Week 10</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">10</span>
+    <div>
+      <h1><span class="visually-hidden">Week 10: </span>Systemic Risk I: Market-Based Measures</h1>
+      <p class="week-lede">MES, SRISK and CoVaR: what each one conditions on, and why their rankings of banks disagree.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Derive MES, SRISK and <span class="math inline">\Delta</span>CoVaR and state the direction of conditioning of each</li><li>Estimate MES and <span class="math inline">\Delta</span>CoVaR for a set of industries</li><li>Evaluate what a systemic risk ranking adds to beta, correlation and volatility</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>Joint distributions do not identify causes</h3><p>Two models with different directions of causation can imply the same joint distribution of <span class="math inline">(R_i,R_s)</span>. A measure that is computed from this distribution takes the same value in both and cannot distinguish them.</p></div><div class="idea"><h3>MES as a marginal contribution</h3><p><span class="math display">\mathit{MES}_i=\frac{\partial\mathit{ES}^s_p}{\partial w_i} \qquad\text{and}\qquad \mathit{ES}^s_p=\sum_iw_i\,\mathit{MES}_i .</span></p></div><div class="idea"><h3>MES and beta</h3><p>If <span class="math inline">\mathbb{E}[R_i\mid R_s]=\beta_iR_s</span>, then <span class="math display">\mathit{MES}_i=\beta_i\,\mathit{ES}^s_p .</span> This holds for jointly normal returns and for all elliptical distributions, including the multivariate Student <span class="math inline">t</span> distribution.</p></div><div class="idea"><h3>SRISK</h3><p><span class="math display">\mathit{SRISK}_{it}=\mathbb{E}_t[\mathit{CS}_{i,t+h}\mid\text{crisis}]=k\,\mathcal{D}_{it}-(1-k)\,\mathcal{E}_{it}\,(1-\mathit{LRMES}_{it}) .</span></p></div><div class="idea"><h3><span class="math inline">\Delta</span>CoVaR</h3><p><span class="math display">\mathit{CoVaR}^{s|i}_p=-\big(\hat a_i-\hat b_i\mathit{VaR}^i_p\big), \qquad
+  \Delta\mathit{CoVaR}_i=-\hat b_i\,\big[\hat q_p(R_i)-\hat q_{0.5}(R_i)\big] .</span></p></div><div class="idea"><h3>Ranking in a normal world</h3><p>For jointly normal returns with means of zero, <span class="math display">\mathit{MES}_i=\beta_i\,\mathit{ES}^s_p, \qquad \Delta\mathit{CoVaR}_i=-\rho_i\,\sigma_s\,\Phi^{-1}(p) .</span> MES ranks institutions by <em>beta</em> and <span class="math inline">\Delta</span>CoVaR by <em>correlation</em>. Since <span class="math inline">\beta_i=\rho_i\sigma_i/\sigma_s</span>, the rankings differ if volatilities differ.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>What is systemic risk?</li><li>Marginal expected shortfall</li><li>SRISK</li><li>CoVaR and the comparison of measures</li><li>Study case: which financial industries carry systemic risk?</li></ol>
+      <h2>Study case: which financial industries carry systemic risk?</h2>
+      <p>A supervisor receives a monthly ranking of systemic risk and asks whether to act on it. We estimate the measures for US industries and ask three questions. Which financial industries were most exposed to market stress and most associated with it? Do the measures say more than beta and correlation? Did they identify the vulnerable industries before the crisis?</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Benoit, Sylvain, Jean-Edouard Colliard, Christophe Hurlin, and Christophe Pérignon. 2017. <span>“Where the Risks Lie: A Survey on Systemic Risk.”</span> <em>Review of Finance</em> 21 (1): 109–52. <a href="https://doi.org/10.1093/rof/rfw026">https://doi.org/10.1093/rof/rfw026</a>.</li><li>Acharya, Viral V., Lasse H. Pedersen, Thomas Philippon, and Matthew Richardson. 2017. <span>“Measuring Systemic Risk.”</span> <em>Review of Financial Studies</em> 30 (1): 2–47. <a href="https://doi.org/10.1093/rfs/hhw088">https://doi.org/10.1093/rfs/hhw088</a>.</li><li>Brownlees, Christian, and Robert F. Engle. 2017. <span>“<span>SRISK</span>: A Conditional Capital Shortfall Measure of Systemic Risk.”</span> <em>Review of Financial Studies</em> 30 (1): 48–79. <a href="https://doi.org/10.1093/rfs/hhw060">https://doi.org/10.1093/rfs/hhw060</a>.</li><li>Adrian, Tobias, and Markus K. Brunnermeier. 2016. <span>“<span>CoVaR</span>.”</span> <em>American Economic Review</em> 106 (7): 1705–41. <a href="https://doi.org/10.1257/aer.20120555">https://doi.org/10.1257/aer.20120555</a>.</li><li>Danielsson, Jon, Kevin R. James, Marcela Valenzuela, and Ilknur Zer. 2016. <span>“Model Risk of Risk Models.”</span> <em>Journal of Financial Stability</em> 23: 79–91. <a href="https://doi.org/10.1016/j.jfs.2016.02.002">https://doi.org/10.1016/j.jfs.2016.02.002</a>.</li><li>Löffler, Gunter, and Peter Raupach. 2018. <span>“Pitfalls in the Use of Systemic Risk Measures.”</span> <em>Journal of Financial and Quantitative Analysis</em> 53 (1): 269–98. <a href="https://doi.org/10.1017/S0022109017001041">https://doi.org/10.1017/S0022109017001041</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>Which information could distinguish the exposure of an industry from its contribution to systemic risk?</p></li>
+<li><p>Would SRISK have ranked banks differently before 2007, and why?</p></li>
+<li><p>Should capital requirements depend on a measure that is low before a crisis and high during one?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 10">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week10/week10_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week10/week10_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week10/week10_data.xlsx">Data workbook</a><span class="meta">Excel, 2.4 MB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week10.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week10/week10_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 326 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week10/week10_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week10/week10_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week10/week10_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Tail measure"><title>Tail measure</title><path class="g-loss" d="M2 25 L2 24.5 L3 24.3 L4 24.1 L5 23.7 L6 23.3 L7 22.8 L8 22.2 L9 21.4 L10 20.5 L11 19.4 L12 18.2 L13 16.8 L14 15.4 L15 13.8 L16 12.3 L16 25 Z"/><path class="g-axis" d="M2 25.5 H42"/><path class="g-main" d="M2 24.5 L3 24.3 L4 24.1 L5 23.7 L6 23.3 L7 22.8 L8 22.2 L9 21.4 L10 20.5 L11 19.4 L12 18.2 L13 16.8 L14 15.4 L15 13.8 L16 12.3 L17 10.7 L18 9.1 L19 7.7 L20 6.5 L21 5.4 L22 4.6 L23 4.2 L24 4.0 L25 4.2 L26 4.6 L27 5.4 L28 6.5 L29 7.7 L30 9.1 L31 10.7 L32 12.3 L33 13.8 L34 15.4 L35 16.8 L36 18.2 L37 19.4 L38 20.5 L39 21.4 L40 22.2 L41 22.8 L42 23.3"/></svg>
+        <p>Tool of the week: a tail measure, estimated on the worst outcomes of a distribution.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week09.html"><span>Previous</span>Week 9: Tail Risk</a><a class="pager next" href="week11.html"><span>Next</span>Week 11: Systemic Risk II: Connectedness and Networks</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

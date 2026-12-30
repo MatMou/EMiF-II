@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 6: Time-Varying Parameter Models II: Multivariate | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 6 of Empirical Methods in Finance II: A system whose coefficients and covariances both change, and the link between interest rates and stocks.">
+<meta property="og:title" content="Week 6: Time-Varying Parameter Models II: Multivariate | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 6 of Empirical Methods in Finance II: A system whose coefficients and covariances both change, and the link between interest rates and stocks.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Time-varying parameters</a> <span aria-hidden="true">/</span> <span>Week 6</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">6</span>
+    <div>
+      <h1><span class="visually-hidden">Week 6: </span>Time-Varying Parameter Models II: Multivariate</h1>
+      <p class="week-lede">A system whose coefficients and covariances both change, and the link between interest rates and stocks.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Formulate a TVP-VAR and explain why its number of parameters is a problem</li><li>Estimate a TVP-VAR with forgetting factors and compute time-varying impulse responses</li><li>Evaluate whether an apparent change in transmission is robust to the tuning choices</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>A TVP-VAR is a linear state-space model</h3><p>Equations (1.3) of the lecture notes and (1.2) of the lecture notes have the general form of Week 4 with state <span class="math inline">\boldsymbol\beta_t</span>, observation matrix <span class="math inline">Z_t=I_K\otimes\mathbf x_t&#39;</span>, transition matrix <span class="math inline">I</span> and noise covariance matrix <span class="math inline">\Sigma_t</span>. The state has <span class="math display">n_\beta=K(Kp+1)</span> elements, and <span class="math inline">Q</span> has <span class="math inline">\tfrac12n_\beta(n_\beta+1)</span> free elements.</p></div><div class="idea"><h3>TVP-VAR with forgetting factors</h3><p>For each <span class="math inline">t</span>, with <span class="math inline">Z_t=I_K\otimes\mathbf x_t&#39;</span>, <span class="math display">\begin{aligned}
+  P_{t|t-1} &amp;= \lambda^{-1}P_{t-1|t-1}, \qquad \mathbf v_t=\mathbf y_t-Z_t\hat{\boldsymbol\beta}_{t-1|t-1}, \\
+  V_t &amp;= Z_tP_{t|t-1}Z_t&#39;+\hat\Sigma_{t-1}, \qquad G_t=P_{t|t-1}Z_t&#39;V_t^{-1}, \\
+  \hat{\boldsymbol\beta}_{t|t} &amp;= \hat{\boldsymbol\beta}_{t-1|t-1}+G_t\mathbf v_t, \qquad P_{t|t}=P_{t|t-1}-G_tV_tG_t&#39;, \\
+  \hat\Sigma_t &amp;= \kappa\,\hat\Sigma_{t-1}+(1-\kappa)\,\mathbf v_t\mathbf v_t&#39; . 
+\end{aligned}</span></p></div><div class="idea"><h3>Responses in period <span class="math inline">t</span></h3><p><span class="math display">\Psi_{h,t}=\Phi_{h,t}B_t, \qquad B_tB_t&#39;=\hat\Sigma_t, \qquad
+  \Phi_{0,t}=I, \quad \Phi_{h,t}=\sum_{j=1}^{\min(h,p)}\Phi_{h-j,t}\,\hat A_{j,t} .</span> With one lag, <span class="math inline">\Phi_{h,t}=\hat A_{1,t}^h</span>.</p></div><div class="idea"><h3>Log predictive likelihood</h3><p><span class="math display">\begin{aligned}
+  \ln\hat p(\mathbf y_t\,|\,Y_{t-1}) &amp;= -\tfrac12\Big[K\ln2\pi+\ln|V_t|+\mathbf v_t&#39;V_t^{-1}\mathbf v_t\Big], \\
+  (\lambda,\kappa)^{*} &amp;= \arg\max_{\lambda,\kappa}\ \sum_t\ln\hat p(\mathbf y_t\,|\,Y_{t-1}) . 
+\end{aligned}</span></p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>From VAR to TVP-VAR</li><li>Estimation with forgetting factors</li><li>Time-varying impulse responses</li><li>Choices and alternatives</li><li>Study case: has the link between interest rates and stocks changed?</li></ol>
+      <h2>Study case: has the link between interest rates and stocks changed?</h2>
+      <p>An asset allocator assumes that rising long-term interest rates are bad for stocks: future dividends are discounted at a higher rate. If this is true, stocks and bonds fall together, and bonds do not protect a portfolio. Research on the comovement of stocks and bonds documents large changes over time <span class="citation" data-cites="baele2010 campbell2017">(Baele, Bekaert, and Inghelbrecht 2010; Campbell, Sunderam, and Viceira 2017)</span>. We ask whether the reaction of US stocks to a rise in long-term yields has changed since 1990.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Primiceri, Giorgio E. 2005. <span>“Time Varying Structural Vector Autoregressions and Monetary Policy.”</span> <em>The Review of Economic Studies</em> 72 (3): 821–52. <a href="https://doi.org/10.1111/j.1467-937X.2005.00353.x">https://doi.org/10.1111/j.1467-937X.2005.00353.x</a>.</li><li>Koop, Gary, and Dimitris Korobilis. 2013. <span>“Large Time-Varying Parameter <span>VARs</span>.”</span> <em>Journal of Econometrics</em> 177 (2): 185–98. <a href="https://doi.org/10.1016/j.jeconom.2013.04.007">https://doi.org/10.1016/j.jeconom.2013.04.007</a>.</li><li>Kilian, Lutz, and Helmut Lütkepohl. 2017. <em>Structural Vector Autoregressive Analysis</em>. Cambridge: Cambridge University Press. <a href="https://doi.org/10.1017/9781108164818">https://doi.org/10.1017/9781108164818</a>.</li><li>Campbell, John Y., Adi Sunderam, and Luis M. Viceira. 2017. <span>“Inflation Bets or Deflation Hedges? The Changing Risks of Nominal Bonds.”</span> <em>Critical Finance Review</em> 6 (2): 263–301. <a href="https://doi.org/10.1561/104.00000043">https://doi.org/10.1561/104.00000043</a>.</li><li>Baele, Lieven, Geert Bekaert, and Koen Inghelbrecht. 2010. <span>“The Determinants of Stock and Bond Return Comovements.”</span> <em>Review of Financial Studies</em> 23 (6): 2374–2428. <a href="https://doi.org/10.1093/rfs/hhq014">https://doi.org/10.1093/rfs/hhq014</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>What would the allocator have concluded from the constant VAR, and when would this conclusion have been most costly?</p></li>
+<li><p>Which mix of news about growth, inflation and monetary policy could explain each of the three periods? Which additional data would test your answer?</p></li>
+<li><p>The best model has constant coefficients and a changing covariance matrix. Is a TVP-VAR then the right tool for this question?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 6">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week06/week06_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week06/week06_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week06/week06_data.xlsx">Data workbook</a><span class="meta">Excel, 170 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week06.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week06/week06_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 449 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week06/week06_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week06/week06_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week06/week06_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Drifting coefficient"><title>Drifting coefficient</title><path class="g-band" d="M2 14 C10 9 15 21 22 18 S34 1 42 5 V13 C34 9 29 26 22 26 S10 17 2 22 Z"/><path class="g-main" d="M2 18 C10 13 15 25 22 22 S34 5 42 9"/></svg>
+        <p>Idea of the week: a drifting coefficient, shown with the band of its uncertainty.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week05.html"><span>Previous</span>Week 5: Time-Varying Parameter Models I: Univariate</a><a class="pager next" href="week07.html"><span>Next</span>Week 7: Multivariate Volatility I: VECH and BEKK</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

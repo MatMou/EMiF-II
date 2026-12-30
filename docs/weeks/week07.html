@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 7: Multivariate Volatility I: VECH and BEKK | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 7 of Empirical Methods in Finance II: How variances and covariances move together, and whether volatility spills over from banks to other industries.">
+<meta property="og:title" content="Week 7: Multivariate Volatility I: VECH and BEKK | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 7 of Empirical Methods in Finance II: How variances and covariances move together, and whether volatility spills over from banks to other industries.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Multivariate volatility</a> <span aria-hidden="true">/</span> <span>Week 7</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">7</span>
+    <div>
+      <h1><span class="visually-hidden">Week 7: </span>Multivariate Volatility I: VECH and BEKK</h1>
+      <p class="week-lede">How variances and covariances move together, and whether volatility spills over from banks to other industries.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Explain the conditions that a conditional covariance matrix must satisfy</li><li>Derive the VECH and BEKK recursions for two assets and count their parameters</li><li>Estimate a BEKK model and evaluate evidence of volatility spillovers</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>Condition for a covariance matrix</h3><p>A symmetric matrix <span class="math inline">H_t</span> is a covariance matrix without redundant assets if and only if it is positive definite: <span class="math display">w&#39;H_tw&gt;0 \quad\text{for every } w\neq\mathbf 0 .</span> For <span class="math inline">N=2</span> this is equivalent to <span class="math inline">h_{11,t}&gt;0</span> and <span class="math inline">h_{11,t}h_{22,t}-h_{12,t}^2&gt;0</span>, that is, <span class="math inline">|\rho_{12,t}|&lt;1</span>.</p></div><div class="idea"><h3>VECH(1,1)</h3><p><span class="math display">\operatorname{vech}(H_t)=\mathbf c+\mathcal A\,\operatorname{vech}(\boldsymbol\varepsilon_{t-1}\boldsymbol\varepsilon_{t-1}&#39;)+\mathcal B\,\operatorname{vech}(H_{t-1}) .</span> The model has <span class="math inline">n_h(1+2n_h)</span> parameters. If all eigenvalues of <span class="math inline">\mathcal A+\mathcal B</span> are smaller than one in absolute value, the unconditional covariance matrix and the forecasts are <span class="math display">\begin{aligned}
+  \operatorname{vech}(\bar H) &amp;= (I-\mathcal A-\mathcal B)^{-1}\mathbf c, \\
+  \mathbb{E}_t\big[\operatorname{vech}(H_{t+h})\big]-\operatorname{vech}(\bar H) &amp;= (\mathcal A+\mathcal B)^{h-1}\big[\operatorname{vech}(H_{t+1})-\operatorname{vech}(\bar H)\big] . 
+\end{aligned}</span></p></div><div class="idea"><h3>BEKK(1,1)</h3><p><span class="math display">H_t=CC&#39;+A&#39;\boldsymbol\varepsilon_{t-1}\boldsymbol\varepsilon_{t-1}&#39;A+B&#39;H_{t-1}B ,</span> where <span class="math inline">C</span> is lower triangular. If <span class="math inline">C</span> has full rank and <span class="math inline">H_0</span> is positive semi-definite, <span class="math inline">H_t</span> is positive definite for every <span class="math inline">t</span>. The model has <span class="math inline">\tfrac12N(N+1)+2N^2</span> parameters.</p></div><div class="idea"><h3>Covariance stationarity</h3><p>The BEKK model is covariance stationary if all eigenvalues of <span class="math inline">A\otimes A+B\otimes B</span> are smaller than one in absolute value. Then <span class="math display">\operatorname{vec}(\bar H)=\big[I-(A\otimes A)&#39;-(B\otimes B)&#39;\big]^{-1}\operatorname{vec}(CC&#39;) .</span></p></div><div class="idea"><h3>Log-likelihood</h3><p><span class="math display">\ell(\theta)=\sum_{t=1}^{T}\ell_t(\theta), \qquad \ell_t=-\frac12\Big[N\ln2\pi+\ln|H_t|+\boldsymbol\varepsilon_t&#39;H_t^{-1}\boldsymbol\varepsilon_t\Big] .</span></p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>The conditional covariance matrix</li><li>The VECH model</li><li>The BEKK model</li><li>Estimation and spillovers</li><li>Study case: does volatility spill over from banks to other industries?</li></ol>
+      <h2>Study case: does volatility spill over from banks to other industries?</h2>
+      <p>The risk committee of a fund holds no bank shares. After a turbulent day in the banking sector, it asks whether it should expect higher volatility in its other holdings on the following day. We examine insurance, construction and oil companies. Insurance is close to banking, construction depends on bank credit, and the oil industry has few direct links.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Engle, Robert F., and Kenneth F. Kroner. 1995. <span>“Multivariate Simultaneous Generalized <span>ARCH</span>.”</span> <em>Econometric Theory</em> 11 (1): 122–50. <a href="https://doi.org/10.1017/S0266466600009063">https://doi.org/10.1017/S0266466600009063</a>.</li><li>Bauwens, Luc, Sébastien Laurent, and Jeroen V. K. Rombouts. 2006. <span>“Multivariate <span>GARCH</span> Models: A Survey.”</span> <em>Journal of Applied Econometrics</em> 21 (1): 79–109. <a href="https://doi.org/10.1002/jae.842">https://doi.org/10.1002/jae.842</a>.</li><li>Bollerslev, Tim, Robert F. Engle, and Jeffrey M. Wooldridge. 1988. <span>“A Capital Asset Pricing Model with Time-Varying Covariances.”</span> <em>Journal of Political Economy</em> 96 (1): 116–31. <a href="https://doi.org/10.1086/261527">https://doi.org/10.1086/261527</a>.</li><li>Patton, Andrew J. 2011. <span>“Volatility Forecast Comparison Using Imperfect Volatility Proxies.”</span> <em>Journal of Econometrics</em> 160 (1): 246–56. <a href="https://doi.org/10.1016/j.jeconom.2010.03.034">https://doi.org/10.1016/j.jeconom.2010.03.034</a>.</li><li>Tsay, Ruey S. 2010. <em>Analysis of Financial Time Series</em>. Hoboken, NJ: Wiley. <a href="https://doi.org/10.1002/9780470644560">https://doi.org/10.1002/9780470644560</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>What would make a spillover test informative about contagion? Think of the data, the horizon and the events.</p></li>
+<li><p>Is a lag of one day the right horizon for stock prices? What would change with hourly data?</p></li>
+<li><p>Could the use of returns net of the market remove a genuine effect of banks? How would you examine this?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 7">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week07/week07_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week07/week07_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week07/week07_data.xlsx">Data workbook</a><span class="meta">Excel, 373 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week07.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week07/week07_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 413 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week07/week07_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week07/week07_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week07/week07_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Volatility clusters"><title>Volatility clusters</title><path class="g-bar" d="M2 12 V15.8"/><path class="g-bar" d="M4.5 11 V16.7"/><path class="g-bar" d="M7 12 V15.8"/><path class="g-bar" d="M9.5 10 V17.6"/><path class="g-hot" d="M12 5 V22.1"/><path class="g-hot" d="M14.5 2 V24.8"/><path class="g-hot" d="M17 4 V23.0"/><path class="g-hot" d="M19.5 7 V20.3"/><path class="g-bar" d="M22 10 V17.6"/><path class="g-bar" d="M24.5 11 V16.7"/><path class="g-bar" d="M27 12 V15.8"/><path class="g-bar" d="M29.5 12 V15.8"/><path class="g-bar" d="M32 9 V18.5"/><path class="g-hot" d="M34.5 6 V21.2"/><path class="g-bar" d="M37 8 V19.4"/><path class="g-bar" d="M39.5 11 V16.7"/><path class="g-bar" d="M42 12 V15.8"/></svg>
+        <p>Idea of the week: volatility clusters. Large changes follow large changes, in several markets at once.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week06.html"><span>Previous</span>Week 6: Time-Varying Parameter Models II: Multivariate</a><a class="pager next" href="week08.html"><span>Next</span>Week 8: Multivariate Volatility II: CCC and DCC</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

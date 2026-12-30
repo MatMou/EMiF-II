@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 4: State-Space Models and the Kalman Filter | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 4 of Empirical Methods in Finance II: How to separate a signal from noise one observation at a time, with the trend in market volatility.">
+<meta property="og:title" content="Week 4: State-Space Models and the Kalman Filter | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 4 of Empirical Methods in Finance II: How to separate a signal from noise one observation at a time, with the trend in market volatility.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Time-varying parameters</a> <span aria-hidden="true">/</span> <span>Week 4</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">4</span>
+    <div>
+      <h1><span class="visually-hidden">Week 4: </span>State-Space Models and the Kalman Filter</h1>
+      <p class="week-lede">How to separate a signal from noise one observation at a time, with the trend in market volatility.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Write a model with an unobserved component in state-space form</li><li>Derive and apply the Kalman filter for the local level model</li><li>Estimate variances by maximum likelihood and interpret filtered and smoothed estimates</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>Autocorrelation of the changes</h3><p>The first autocorrelation of the changes determines the signal-to-noise ratio: <span class="math display">\rho_1=-\frac{1}{q+2}, \qquad q=-\frac1{\rho_1}-2, \qquad -\tfrac12\le\rho_1\le0 .</span></p></div><div class="idea"><h3>Kalman filter for the local level model</h3><p>For <span class="math inline">t=1,\dots,T</span>, compute (2.1) of the lecture notes and (2.2) of the lecture notes, and then <span class="math display">K_t=\frac{P_{t|t-1}}{F_t}, \qquad \hat\xi_{t|t}=\hat\xi_{t|t-1}+K_tv_t, \qquad P_{t|t}=(1-K_t)P_{t|t-1} .</span></p></div><div class="idea"><h3>Steady-state gain</h3><p><span class="math display">K_\infty=\tfrac12\Big(\sqrt{q^2+4q}-q\Big), \qquad q=\frac{K_\infty^2}{1-K_\infty} .</span> In the steady state the filter is an EWMA with decay factor <span class="math inline">1-K_\infty</span>: <span class="math display">\hat\xi_{t|t}=(1-K_\infty)\,\hat\xi_{t-1|t-1}+K_\infty\,y_t=K_\infty\sum_{j\ge0}(1-K_\infty)^j\,y_{t-j} .</span></p></div><div class="idea"><h3>Prediction-error decomposition</h3><p><span class="math display">\ell(\theta)=-\frac12\sum_{t=2}^{T}\Big[\ln(2\pi F_t)+\frac{v_t^2}{F_t}\Big] .</span> The first observation determines the starting level and is left out.</p></div><div class="idea"><h3>Smoother</h3><p>Starting from <span class="math inline">\hat\xi_{T|T}</span> and <span class="math inline">P_{T|T}</span>, for <span class="math inline">t=T-1,\dots,1</span>, <span class="math display">\hat\xi_{t|T}=\hat\xi_{t|t}+J_t\big(\hat\xi_{t+1|T}-\hat\xi_{t+1|t}\big), \qquad
+  P_{t|T}=P_{t|t}+J_t^2\big(P_{t+1|T}-P_{t+1|t}\big) .</span></p></div><div class="idea"><h3>Kalman filter in matrix form</h3><p><span class="math display">\begin{aligned}
+  \hat{\boldsymbol\xi}_{t|t-1}&amp;=\mathcal{T}\hat{\boldsymbol\xi}_{t-1|t-1}, &amp; P_{t|t-1}&amp;=\mathcal{T}P_{t-1|t-1}\mathcal{T}&#39;+Q, \\
+  \mathbf v_t&amp;=\mathbf y_t-Z_t\hat{\boldsymbol\xi}_{t|t-1}, &amp; F_t&amp;=Z_tP_{t|t-1}Z_t&#39;+R_t, \\
+  \hat{\boldsymbol\xi}_{t|t}&amp;=\hat{\boldsymbol\xi}_{t|t-1}+K_t\mathbf v_t, &amp; P_{t|t}&amp;=P_{t|t-1}-K_tZ_tP_{t|t-1}, 
+\end{aligned}</span> with <span class="math inline">K_t=P_{t|t-1}Z_t&#39;F_t^{-1}</span>. The log-likelihood is <span class="math inline">\ell=-\frac12\sum_t\big[\ln|2\pi F_t|+\mathbf v_t&#39;F_t^{-1}\mathbf v_t\big]</span>.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>Signal and noise</li><li>The Kalman filter</li><li>Likelihood and smoothing</li><li>The general form</li><li>Study case: what is the trend in market volatility?</li></ol>
+      <h2>Study case: what is the trend in market volatility?</h2>
+      <p>A pension fund lowers its equity weight when volatility rises. <span class="citation" data-cites="moreira2017">Moreira and Muir (2017)</span> study portfolios of this kind and report that they improved risk-adjusted returns in US data. The volatility measured in a single month is noisy, and a fund that reacts to noise trades too much. We ask how much of a change in monthly volatility is a lasting change in risk, and how much is noise.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Durbin, James, and Siem Jan Koopman. 2012. <em>Time Series Analysis by State Space Methods</em>. Oxford: Oxford University Press. <a href="https://doi.org/10.1093/acprof:oso/9780199641178.001.0001">https://doi.org/10.1093/acprof:oso/9780199641178.001.0001</a>.</li><li>Kalman, R. E. 1960. <span>“A New Approach to Linear Filtering and Prediction Problems.”</span> <em>Journal of Basic Engineering</em> 82 (1): 35–45. <a href="https://doi.org/10.1115/1.3662552">https://doi.org/10.1115/1.3662552</a>.</li><li>Muth, John F. 1960. <span>“Optimal Properties of Exponentially Weighted Forecasts.”</span> <em>Journal of the American Statistical Association</em> 55 (290): 299–306. <a href="https://doi.org/10.1080/01621459.1960.10482064">https://doi.org/10.1080/01621459.1960.10482064</a>.</li><li>Tsay, Ruey S. 2010. <em>Analysis of Financial Time Series</em>. Hoboken, NJ: Wiley. <a href="https://doi.org/10.1002/9780470644560">https://doi.org/10.1002/9780470644560</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>Should the level of volatility follow a random walk or return to a mean? Which evidence in this chapter supports each answer?</p></li>
+<li><p>The GARCH model of EMiF I also gives a volatility for each date. Which information does it use, and what plays the role of the gain?</p></li>
+<li><p>The largest errors occur in crises. Should the fund react more or less strongly to such observations than the filter does?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 4">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week04/week04_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week04/week04_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week04/week04_data.xlsx">Data workbook</a><span class="meta">Excel, 26 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week04.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week04/week04_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 523 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week04/week04_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week04/week04_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week04/week04_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Filter"><title>Filter</title><circle class="g-dot" cx="3" cy="17" r="1.7"/><circle class="g-dot" cx="7" cy="23" r="1.7"/><circle class="g-dot" cx="11" cy="15" r="1.7"/><circle class="g-dot" cx="15" cy="20" r="1.7"/><circle class="g-dot" cx="19" cy="10" r="1.7"/><circle class="g-dot" cx="23" cy="15" r="1.7"/><circle class="g-dot" cx="27" cy="6" r="1.7"/><circle class="g-dot" cx="31" cy="12" r="1.7"/><circle class="g-dot" cx="35" cy="4" r="1.7"/><circle class="g-dot" cx="39" cy="9" r="1.7"/><path class="g-main" d="M2 20 C12 20 16 16 22 13 S34 7 42 7"/></svg>
+        <p>Tool of the week: a filter, which extracts a smooth signal from noisy observations.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week03.html"><span>Previous</span>Week 3: Parameter Instability and Structural Breaks</a><a class="pager next" href="week05.html"><span>Next</span>Week 5: Time-Varying Parameter Models I: Univariate</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>

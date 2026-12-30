@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 9: Tail Risk | Empirical Methods in Finance II</title>
+<meta name="description" content="Week 9 of Empirical Methods in Finance II: Value at risk, expected shortfall and backtests, on 9,276 days that include 2008 and 2020.">
+<meta property="og:title" content="Week 9: Tail Risk | Empirical Methods in Finance II">
+<meta property="og:description" content="Week 9 of Empirical Methods in Finance II: Value at risk, expected shortfall and backtests, on 9,276 days that include 2008 and 2020.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="../index.html">Empirical Methods in Finance II</a>
+    <nav aria-label="Main"><a href="../index.html#schedule">Schedule</a><a href="../syllabus.html">Syllabus</a><a href="../index.html#materials">Materials</a></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Course</a> <span aria-hidden="true">/</span> <a href="../index.html#schedule">Tail and systemic risk</a> <span aria-hidden="true">/</span> <span>Week 9</span></nav>
+  <header class="week-header">
+    <span class="big-num" aria-hidden="true">9</span>
+    <div>
+      <h1><span class="visually-hidden">Week 9: </span>Tail Risk</h1>
+      <p class="week-lede">Value at risk, expected shortfall and backtests, on 9,276 days that include 2008 and 2020.</p>
+    </div>
+  </header>
+  <div class="week-layout">
+    <article class="week-main prose">
+      <h2>Learning objectives</h2>
+      <p>By the end of the week you should be able to:</p>
+      <ol class="objectives"><li>Derive value at risk and expected shortfall for a given distribution</li><li>Estimate tail risk with several methods and backtest the result</li><li>Estimate and interpret a quantile regression</li></ol>
+      <h2>Key ideas</h2>
+      <div class="idea"><h3>VaR and ES of a normal return</h3><p><span class="math display">\mathit{VaR}_p=-\mu-\sigma\,\Phi^{-1}(p), \qquad \mathit{ES}_p=-\mu+\sigma\,\frac{\varphi\big(\Phi^{-1}(p)\big)}{p} .</span> For <span class="math inline">\mu=0</span> and <span class="math inline">p=1\%</span>: <span class="math inline">\mathit{VaR}=2.33\,\sigma</span> and <span class="math inline">\mathit{ES}=2.67\,\sigma</span>.</p></div><div class="idea"><h3>Subadditivity</h3><p>Expected shortfall is coherent. Value at risk satisfies the first three conditions but can violate (1.4) of the lecture notes. For jointly normal returns and <span class="math inline">p&lt;\tfrac12</span>, VaR is subadditive as well.</p></div><div class="idea"><h3>Filtered historical simulation</h3><p>With <span class="math inline">\hat z_s=R_s/\hat\sigma_s</span> and <span class="math inline">\hat q^{z}_p=\hat q_p(\hat z_{t-w+1},\dots,\hat z_t)</span>, <span class="math display">\widehat{\mathit{VaR}}^{FHS}_{p,t+1}=-\hat\sigma_{t+1}\,\hat q^{z}_p, \qquad
+  \widehat{\mathit{ES}}^{FHS}_{p,t+1}=-\hat\sigma_{t+1}\,\operatorname{mean}\big(\hat z_s\,\big|\,\hat z_s\le\hat q^{z}_p\big) .</span></p></div><div class="idea"><h3>Test of unconditional coverage</h3><p><span class="math display">LR_{uc}=-2\ln\frac{(1-p)^{T-n}\,p^{n}}{(1-\hat\pi)^{T-n}\,\hat\pi^{n}}\ \overset{a}{\sim}\ \chi^2_1 .</span> Reject correct coverage at the 5% level if <span class="math inline">LR_{uc}&gt;3.84</span>.</p></div><div class="idea"><h3>Independence and conditional coverage</h3><p><span class="math display">\begin{aligned}
+  LR_{ind} &amp;= -2\ln\frac{(1-\hat\pi_2)^{n_{00}+n_{10}}\,\hat\pi_2^{\,n_{01}+n_{11}}}{(1-\hat\pi_{01})^{n_{00}}\,\hat\pi_{01}^{\,n_{01}}\,(1-\hat\pi_{11})^{n_{10}}\,\hat\pi_{11}^{\,n_{11}}}\ \overset{a}{\sim}\ \chi^2_1, \\
+  LR_{cc} &amp;= LR_{uc}+LR_{ind}\ \overset{a}{\sim}\ \chi^2_2 . 
+\end{aligned}</span></p></div><div class="idea"><h3>A quantile minimises the expected check function</h3><p>For a random variable <span class="math inline">y</span> with continuous distribution function <span class="math inline">F</span>, the value <span class="math inline">c</span> that minimises <span class="math inline">\mathbb{E}[\varrho_p(y-c)]</span> satisfies <span class="math inline">F(c)=p</span>.</p></div>
+      <h2>Topics in the lecture notes</h2>
+      <ol class="topics"><li>Measures of tail risk</li><li>Estimating VaR and ES</li><li>Backtesting</li><li>Quantile regression</li><li>Study case: do VaR models hold in a crisis?</li></ol>
+      <h2>Study case: do VaR models hold in a crisis?</h2>
+      <p>Banks may use internal models to measure market risk, and supervisors judge the models by their exceedances. <span class="citation" data-cites="berkowitz2002">Berkowitz and O’Brien (2002)</span> examined the models of large US banks and found that their forecasts were often conservative on average, while exceedances could be large and occur close together. A supervisor reviews a bank that uses historical simulation and reports an exceedance rate close to the promised one in most years. We ask whether common VaR models keep their promise when it matters.</p>
+      <h2>Core readings</h2>
+      <ul class="refs"><li>Artzner, Philippe, Freddy Delbaen, Jean-Marc Eber, and David Heath. 1999. <span>“Coherent Measures of Risk.”</span> <em>Mathematical Finance</em> 9 (3): 203–28. <a href="https://doi.org/10.1111/1467-9965.00068">https://doi.org/10.1111/1467-9965.00068</a>.</li><li>Kupiec, Paul H. 1995. <span>“Techniques for Verifying the Accuracy of Risk Measurement Models.”</span> <em>The Journal of Derivatives</em> 3 (2): 73–84. <a href="https://doi.org/10.3905/jod.1995.407942">https://doi.org/10.3905/jod.1995.407942</a>.</li><li>Christoffersen, Peter F. 1998. <span>“Evaluating Interval Forecasts.”</span> <em>International Economic Review</em> 39 (4): 841–62. <a href="https://doi.org/10.2307/2527341">https://doi.org/10.2307/2527341</a>.</li><li>Koenker, Roger, and Gilbert Bassett. 1978. <span>“Regression Quantiles.”</span> <em>Econometrica</em> 46 (1): 33–50. <a href="https://doi.org/10.2307/1913643">https://doi.org/10.2307/1913643</a>.</li><li>McNeil, Alexander J., and Rüdiger Frey. 2000. <span>“Estimation of Tail-Related Risk Measures for Heteroscedastic Financial Time Series: An Extreme Value Approach.”</span> <em>Journal of Empirical Finance</em> 7 (3–4): 271–300. <a href="https://doi.org/10.1016/S0927-5398(00)00012-8">https://doi.org/10.1016/S0927-5398(00)00012-8</a>.</li><li>Engle, Robert F., and Simone Manganelli. 2004. <span>“CAViaR: Conditional Autoregressive Value at Risk by Regression Quantiles.”</span> <em>Journal of Business &amp; Economic Statistics</em> 22 (4): 367–81. <a href="https://doi.org/10.1198/073500104000000370">https://doi.org/10.1198/073500104000000370</a>.</li></ul>
+      <h2>Discussion questions</h2>
+      <ol>
+<li><p>Which model would you prefer as a bank, and which as a supervisor? Distinguish the average level of VaR from its changes.</p></li>
+<li><p>A bank reports no exceedance in three years at <span class="math inline">p=1\%</span>. Is this good news?</p></li>
+<li><p>Expected shortfall describes losses beyond VaR. Which difficulties arise if capital requirements are based on it?</p></li>
+</ol>
+    </article>
+    <aside class="week-side" aria-label="Materials for week 9">
+      <div class="side-block">
+        <h2>Materials</h2>
+        <ul class="mats"><li class="mat mat-pdf"><a href="../materials/week09/week09_lecture_notes.pdf">Lecture notes</a><span class="meta">PDF, 15 pages</span></li><li class="mat mat-pdf"><a href="../materials/week09/week09_problem_set.pdf">Problem set</a><span class="meta">PDF, 3 pages</span></li><li class="mat mat-xlsx"><a href="../materials/week09/week09_data.xlsx">Data workbook</a><span class="meta">Excel, 195 kB</span></li></ul>
+      </div>
+      <div class="side-block">
+        <h2>Study-case notebook</h2>
+        <ul class="mats"><li class="mat mat-view"><a href="../notebooks/week09.html">View the notebook</a><span class="meta">Rendered with outputs</span></li><li class="mat mat-ipynb"><a href="../materials/week09/week09_case_study.ipynb">Download notebook</a><span class="meta">Jupyter, 382 kB</span></li><li class="mat mat-colab" data-colab="docs/materials/week09/week09_case_study.ipynb" hidden><a href="#">Open in Google Colab</a><span class="meta">Runs in the browser</span></li></ul>
+      </div>
+      <div class="side-block quiet">
+        <h2>Sources</h2>
+        <ul class="mats"><li class="mat mat-tex"><a href="../materials/week09/week09_lecture_notes.tex">Notes source</a><span class="meta">LaTeX</span></li><li class="mat mat-tex"><a href="../materials/week09/week09_problem_set.tex">Problem set source</a><span class="meta">LaTeX</span></li></ul>
+      </div>
+      <div class="side-block quiet shape">
+        <svg class="glyph large" viewBox="0 0 44 28" width="88" height="56" role="img" aria-label="Tail measure"><title>Tail measure</title><path class="g-loss" d="M2 25 L2 24.5 L3 24.3 L4 24.1 L5 23.7 L6 23.3 L7 22.8 L8 22.2 L9 21.4 L10 20.5 L11 19.4 L12 18.2 L13 16.8 L14 15.4 L15 13.8 L16 12.3 L16 25 Z"/><path class="g-axis" d="M2 25.5 H42"/><path class="g-main" d="M2 24.5 L3 24.3 L4 24.1 L5 23.7 L6 23.3 L7 22.8 L8 22.2 L9 21.4 L10 20.5 L11 19.4 L12 18.2 L13 16.8 L14 15.4 L15 13.8 L16 12.3 L17 10.7 L18 9.1 L19 7.7 L20 6.5 L21 5.4 L22 4.6 L23 4.2 L24 4.0 L25 4.2 L26 4.6 L27 5.4 L28 6.5 L29 7.7 L30 9.1 L31 10.7 L32 12.3 L33 13.8 L34 15.4 L35 16.8 L36 18.2 L37 19.4 L38 20.5 L39 21.4 L40 22.2 L41 22.8 L42 23.3"/></svg>
+        <p>Tool of the week: a tail measure, estimated on the worst outcomes of a distribution.</p>
+      </div>
+    </aside>
+  </div>
+  <nav class="pagers" aria-label="Week navigation"><a class="pager prev" href="week08.html"><span>Previous</span>Week 8: Multivariate Volatility II: CCC and DCC</a><a class="pager next" href="week10.html"><span>Next</span>Week 10: Systemic Risk I: Market-Based Measures</a></nav>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Empirical Methods in Finance II: Changing Parameters, Joint Volatility and Systemic Risk</strong><br>Mathis Mourey. Eleven weeks of lecture notes, problem sets, workbooks and Python notebooks.</p>
+    <p>Simulated data are labelled as simulated in every document. The sheet README of each workbook names the source of the real data, whose rights remain with their owners.</p>
+  </div>
+</footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+window.KATEX_MACROS = {"\\bm":"\\boldsymbol{#1}"};
+</script>
+<script defer src="../assets/site.js"></script>
+</body>
+</html>
