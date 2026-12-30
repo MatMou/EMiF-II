@@ -1,0 +1,477 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\vech}{\operatorname{vech}}
+\newcommand{\vecop}{\operatorname{vec}}
+\newcommand{\eps}{\boldsymbol\varepsilon}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 7}{Lecture notes}
+
+\title{\textbf{Week 7: Multivariate Volatility I: VECH and BEKK}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W7.\arabic*,leftmargin=3.2em]
+  \item Explain the conditions that a conditional covariance matrix must satisfy (Bloom: Analyse; serves CLO4).
+  \item Derive the VECH and BEKK recursions for two assets and count their parameters (Bloom: Apply; serves CLO4).
+  \item Estimate a BEKK model and evaluate evidence of volatility spillovers (Bloom: Evaluate; serves CLO4 and CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use the GARCH(1,1) model, the EWMA and quasi maximum likelihood (Week 8). Week 6 of this course found that the link between interest rates and stocks changed through the covariance matrix of the shocks, which we estimated with a simple decay factor. This week introduces models in which the covariance matrix follows its own estimated dynamics.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols. $\vech(H)$ stacks the elements of a symmetric matrix on and below the diagonal in one column: for two assets, $\vech(H)=(h_{11},h_{12},h_{22})'$. $A$ and $B$ now denote the parameter matrices of the BEKK model and no longer the coefficients of a VAR.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 7.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Dimension \\
+\midrule
+$\mathbf r_t$; $\boldsymbol\mu$ & Returns of $N$ assets; their mean & $N\times1$ \\
+$\eps_t$; $\mathbf z_t$ & Unexpected returns; standardised shocks & $N\times1$ \\
+$H_t$; $h_{ij,t}$ & Conditional covariance matrix; its elements & $N\times N$ \\
+$n_h$ & Number of different elements of $H_t$, $\tfrac12N(N+1)$ & integer \\
+$\mathbf c$, $\mathcal A$, $\mathcal B$ & Parameters of the VECH model & $n_h\times1$, $n_h\times n_h$ \\
+$C$, $A$, $B$ & Parameters of the BEKK model, $C$ lower triangular & $N\times N$ \\
+$\bar H$ & Unconditional covariance matrix & $N\times N$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{The conditional covariance matrix}\label{sec:cov}
+
+This chapter defines the object to be modelled, states the condition that every model must satisfy, and presents the simplest model.
+
+\subsection{Definition}
+
+\begin{definition}[Conditional covariance matrix]\label{def:H}
+Returns follow
+\begin{equation}\label{eq:model}
+  \mathbf r_t=\boldsymbol\mu+\eps_t, \qquad \eps_t=H_t^{1/2}\mathbf z_t, \qquad H_t=\Var(\mathbf r_t\,|\,\mathbf r_{t-1},\mathbf r_{t-2},\dots) .
+\end{equation}
+The matrix $H_t^{1/2}$ satisfies $H_t^{1/2}(H_t^{1/2})'=H_t$, for example the Cholesky factor.
+\end{definition}
+
+\begin{assumption}\label{ass:z}
+The shocks $\mathbf z_t$ are independent and identically distributed with mean zero and covariance matrix $I_N$.
+\end{assumption}
+
+The matrix $H_t$ is known at the end of day $t-1$. Its diagonal contains the conditional variances, and each correlation follows from three elements:
+\begin{equation}\label{eq:rho}
+  \rho_{ij,t}=\frac{h_{ij,t}}{\sqrt{h_{ii,t}\,h_{jj,t}}} .
+\end{equation}
+All questions about risk that involve more than one asset require this matrix. A portfolio with weights $w$ has the conditional variance
+\begin{equation}\label{eq:port}
+  \Var(w'\mathbf r_t\,|\,\cdot)=w'H_tw .
+\end{equation}
+
+\subsection{Positive definiteness}
+
+\begin{keyresult}[Key result 1.1: condition for a covariance matrix]
+A symmetric matrix $H_t$ is a covariance matrix without redundant assets if and only if it is positive definite:
+\begin{equation}\label{eq:pd}
+  w'H_tw>0 \quad\text{for every } w\neq\mathbf 0 .
+\end{equation}
+For $N=2$ this is equivalent to $h_{11,t}>0$ and $h_{11,t}h_{22,t}-h_{12,t}^2>0$, that is, $|\rho_{12,t}|<1$.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+A violation means that some portfolio has a negative variance. For two assets, the condition is easy to check. For more assets, it is not sufficient that every correlation lies between $-1$ and $1$; the correlations must also be compatible with each other. A model that specifies each element separately can produce impossible matrices, and it can do so in only a few periods, which makes the error difficult to notice.
+
+\subsection{Multivariate EWMA}
+
+The simplest model applies the EWMA of EMiF I to the products of returns:
+\begin{equation}\label{eq:ewma}
+  H_t=(1-\lambda)\,\eps_{t-1}\eps_{t-1}'+\lambda H_{t-1}, \qquad 0<\lambda<1 .
+\end{equation}
+If $H_{t-1}$ is positive definite, then for every $w\neq\mathbf 0$
+\begin{equation*}
+  w'H_tw=(1-\lambda)(w'\eps_{t-1})^2+\lambda\,w'H_{t-1}w>0 ,
+\end{equation*}
+because the first term is a square and the second is positive. This argument requires that \emph{the same} $\lambda$ applies to all elements. \Cref{fig:psd} shows what happens otherwise. Variances and the covariance are estimated separately, each with a plausible decay factor. The implied correlation exceeds one in \PsdShare\ of periods.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/theory_psd.pdf}
+\caption{Implied correlation of two assets with a common volatile component, estimated with one or with two decay factors. The dashed line marks the largest possible value. Simulated data.}\label{fig:psd}
+\end{figure}
+
+The EWMA has no parameters to estimate if $\lambda$ is fixed at a standard value such as $0.94$. Its limits are those of the univariate version. There is no constant, so the matrix does not return to a long-run level. All variances and covariances react to news at the same speed. And a shock to one asset affects only the elements that involve this asset.
+
+\subsection{Uses of the matrix}
+
+Three quantities used in the coming weeks follow directly from $H_t$. The first is portfolio risk \eqref{eq:port}. The second is its decomposition. The standard deviation $\sigma_{p,t}=\sqrt{w'H_tw}$ is a sum of contributions,
+\begin{equation}\label{eq:contrib}
+  \sigma_{p,t}=\sum_{i=1}^{N}RC_{i,t}, \qquad RC_{i,t}=w_i\,\frac{\partial\sigma_{p,t}}{\partial w_i}=\frac{w_i\,(H_tw)_i}{\sigma_{p,t}} .
+\end{equation}
+The term $(H_tw)_i$ is the covariance of asset $i$ with the portfolio. An asset with a low variance can contribute much risk if it moves with the rest. Week 10 applies the same idea to the financial system, with banks in the role of the assets. The third quantity is the portfolio with the lowest variance. Minimising $w'H_tw$ subject to $\mathbf 1'w=1$ gives
+\begin{equation}\label{eq:minvar}
+  w_t^{*}=\frac{H_t^{-1}\mathbf 1}{\mathbf 1'H_t^{-1}\mathbf 1} .
+\end{equation}
+The inverse exists only if $H_t$ is positive definite. If the matrix has a negative eigenvalue, the formula still returns numbers, but they do not minimise anything.
+
+\begin{illustration}
+Three assets have variances of one and correlations $\rho_{12}=\rho_{13}=0.8$ and $\rho_{23}=-0.1$. Each value is possible on its own. The portfolio $w=(1,-0.7,-0.7)'$ has the variance
+\begin{equation*}
+  1+0.49+0.49-2(0.7)(0.8)-2(0.7)(0.8)+2(0.49)(-0.1)=1.98-2.24-0.10=-0.36 .
+\end{equation*}
+The matrix is impossible: if assets 2 and 3 both move closely with asset 1, they must move together.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why must the same $\lambda$ be used for all elements of an EWMA covariance matrix? (b) Two assets have variances 4 and 9. Which values of the covariance are possible?
+\end{checkpoint}
+
+% =====================================================================
+\section{The VECH model}\label{sec:vech}
+
+This chapter generalises GARCH(1,1) in the most direct way and shows why the result is rarely used.
+
+\subsection{From GARCH to VECH}
+
+In a GARCH(1,1) model, the variance depends on the last squared shock and the last variance. With several assets there are $n_h=\tfrac12N(N+1)$ variances and covariances, and the information of yesterday consists of the $n_h$ products $\varepsilon_{i,t-1}\varepsilon_{j,t-1}$ and the $n_h$ elements of $H_{t-1}$. The VECH model of \citet{bollerslev1988} lets each element depend linearly on all of them.
+
+\begin{keyresult}[Key result 2.1: VECH(1,1)]
+\begin{equation}\label{eq:vech}
+  \vech(H_t)=\mathbf c+\mathcal A\,\vech(\eps_{t-1}\eps_{t-1}')+\mathcal B\,\vech(H_{t-1}) .
+\end{equation}
+The model has $n_h(1+2n_h)$ parameters. If all eigenvalues of $\mathcal A+\mathcal B$ are smaller than one in absolute value, the unconditional covariance matrix and the forecasts are
+\begin{align}
+  \vech(\bar H) &= (I-\mathcal A-\mathcal B)^{-1}\mathbf c, \label{eq:uncond}\\
+  \E_t\big[\vech(H_{t+h})\big]-\vech(\bar H) &= (\mathcal A+\mathcal B)^{h-1}\big[\vech(H_{t+1})-\vech(\bar H)\big] . \label{eq:fore}
+\end{align}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+For two assets, the first row is
+\begin{equation*}
+  h_{11,t}=c_1+\alpha_{11}\varepsilon_{1,t-1}^2+\alpha_{12}\varepsilon_{1,t-1}\varepsilon_{2,t-1}+\alpha_{13}\varepsilon_{2,t-1}^2+\beta_{11}h_{11,t-1}+\beta_{12}h_{12,t-1}+\beta_{13}h_{22,t-1} .
+\end{equation*}
+The variance of asset 1 can react to shocks and to the volatility of asset 2. The forecast formula has the same form as in the univariate case: deviations from the long-run level disappear at a speed given by $\mathcal A+\mathcal B$. To derive it, take the expectation of \eqref{eq:vech}, use $\E_{t}[\eps_{t+1}\eps_{t+1}']=H_{t+1}$, and subtract \eqref{eq:uncond}.
+
+\subsection{Two problems}
+
+The first problem is size. \Cref{tab:count} shows that the model has 21 parameters for two assets and more than six thousand for ten. The second problem is more fundamental. Nothing in \eqref{eq:vech} ensures that $H_t$ is positive definite, and the conditions on $\mathcal A$ and $\mathcal B$ that would ensure it are complicated.
+
+\begin{table}[H]
+\centering\small
+\caption{Number of parameters of models with one lag. Scalar BEKK: $A$ and $B$ are numbers times the identity matrix.}\label{tab:count}
+\input{tables/theory_count.tex}
+\end{table}
+
+\subsection{The diagonal VECH model}
+
+A strong simplification makes $\mathcal A$ and $\mathcal B$ diagonal. Each element then follows its own GARCH equation:
+\begin{equation}\label{eq:dvech}
+  h_{ij,t}=c_{ij}+a_{ij}\,\varepsilon_{i,t-1}\varepsilon_{j,t-1}+b_{ij}\,h_{ij,t-1} .
+\end{equation}
+The number of parameters falls to $3n_h$, and each has a familiar interpretation. The model excludes any effect of asset 2 on the variance of asset 1. Moreover, \eqref{eq:dvech} still does not guarantee a positive definite matrix, because the elements are updated separately, as in \cref{fig:psd}.
+
+\begin{illustration}
+Let $h_{11,t-1}=h_{22,t-1}=1$ and $h_{12,t-1}=0.95$. Both variances follow $h_t=0.03+0.02\varepsilon_{t-1}^2+0.95h_{t-1}$, and the covariance follows $h_{12,t}=0.02+0.10\,\varepsilon_{1,t-1}\varepsilon_{2,t-1}+0.88h_{12,t-1}$. After $\eps_{t-1}=(2,2)'$, both variances are $0.03+0.08+0.95=1.06$ and the covariance is $0.02+0.40+0.836=1.256$. The implied correlation is $1.18$. All parameters are ordinary GARCH values, and the matrix was valid one day before.
+\end{illustration}
+
+\begin{checkpoint}
+(a) What does the diagonal VECH model exclude? (b) Verify the number of parameters of the full model for $N=3$.
+\end{checkpoint}
+
+% =====================================================================
+\section{The BEKK model}\label{sec:bekk}
+
+This chapter presents a model that is positive definite by construction and still allows interaction between assets.
+
+\subsection{Definition}
+
+The model of \citet{englekroner1995}, named BEKK after the authors of an earlier version, uses quadratic forms.
+
+\begin{keyresult}[Key result 3.1: BEKK(1,1)]
+\begin{equation}\label{eq:bekk}
+  H_t=CC'+A'\eps_{t-1}\eps_{t-1}'A+B'H_{t-1}B ,
+\end{equation}
+where $C$ is lower triangular. If $C$ has full rank and $H_0$ is positive semi-definite, $H_t$ is positive definite for every $t$. The model has $\tfrac12N(N+1)+2N^2$ parameters.
+\end{keyresult}
+
+To prove the claim, take any $w\neq\mathbf 0$:
+\begin{equation}\label{eq:proof}
+  w'H_tw=\lVert C'w\rVert^2+(w'A'\eps_{t-1})^2+(Bw)'H_{t-1}(Bw) .
+\end{equation}
+The first term is positive because $C$ has full rank. The second is a square. The third is not negative if $H_{t-1}$ is positive semi-definite. The result follows by induction over $t$.
+
+\paragraph{Reading the formula.}
+$CC'$ is the constant. The matrix $A$ determines how the last shocks enter, $B$ how the last covariance matrix is carried forward. Positive definiteness needs no restriction on $A$ and $B$. This is the main advantage of the model over VECH.
+
+\subsection{Two assets, element by element}
+
+Write $\eta_1=a_{11}\varepsilon_{1,t-1}+a_{21}\varepsilon_{2,t-1}$ and $\eta_2=a_{12}\varepsilon_{1,t-1}+a_{22}\varepsilon_{2,t-1}$ for the two elements of $A'\eps_{t-1}$, and $c^*_{ij}$ for the elements of $CC'$. Multiplying out \eqref{eq:bekk} gives
+\begin{align}
+  h_{11,t}&=c^*_{11}+\eta_1^2+b_{11}^2h_{11,t-1}+2b_{11}b_{21}h_{12,t-1}+b_{21}^2h_{22,t-1}, \label{eq:h11}\\
+  h_{12,t}&=c^*_{12}+\eta_1\eta_2+b_{11}b_{12}h_{11,t-1}+(b_{11}b_{22}+b_{12}b_{21})h_{12,t-1}+b_{21}b_{22}h_{22,t-1}, \label{eq:h12}\\
+  h_{22,t}&=c^*_{22}+\eta_2^2+b_{12}^2h_{11,t-1}+2b_{12}b_{22}h_{12,t-1}+b_{22}^2h_{22,t-1} . \label{eq:h22}
+\end{align}
+The equations are linear in the products of shocks and in the elements of $H_{t-1}$. BEKK is therefore a VECH model with restrictions: the 18 elements of $\mathcal A$ and $\mathcal B$ are functions of the eight elements of $A$ and $B$. For example, the third row of $\mathcal A$ is $(a_{12}^2,\ 2a_{12}a_{22},\ a_{22}^2)$.
+
+\subsection{Which coefficients carry a spillover?}
+
+The variance of asset 2 depends on asset 1 only through $a_{12}$ and $b_{12}$. The variance of asset 1 depends on asset 2 only through $a_{21}$ and $b_{21}$. The first index names the origin, the second the destination.
+
+\begin{definition}[Volatility spillover]\label{def:spill}
+There is no volatility spillover from asset 1 to asset 2 in the BEKK model if $a_{12}=b_{12}=0$. Then $h_{22,t}$ follows a univariate GARCH(1,1) model.
+\end{definition}
+
+Three properties make the coefficients harder to read than those of a GARCH model. First, they enter as squares and products. The direct effect of a shock to asset 1 on $h_{22}$ is $a_{12}^2$, so $a_{12}=0.1$ means a weight of $0.01$. Second, the effect depends on what happens to asset 2 at the same time. If both shocks have the same sign and $a_{12}a_{22}>0$, the term $2a_{12}a_{22}\varepsilon_{1,t-1}\varepsilon_{2,t-1}$ increases the variance; if the signs differ, it reduces it. \Cref{fig:news} shows both cases. Third, $A$ and $-A$ give the same $H_t$, and so do $B$ and $-B$. The convention $a_{11}>0$ and $b_{11}>0$ removes this ambiguity. The sign of a single $a_{12}$ has a meaning only relative to $a_{22}$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_news.pdf}
+\caption{Variance of asset 2 as a function of the last shock to asset 1, for $a_{22}=0.25$ and three values of $a_{12}$. Left: no shock to asset 2. Right: a shock of 2 to asset 2.}\label{fig:news}
+\end{figure}
+
+\subsection{Stationarity}
+
+Applying $\vecop(XYZ)=(Z'\otimes X)\vecop(Y)$ to \eqref{eq:bekk} gives
+\begin{equation}\label{eq:vecform}
+  \vecop(H_t)=\vecop(CC')+(A\otimes A)'\vecop(\eps_{t-1}\eps_{t-1}')+(B\otimes B)'\vecop(H_{t-1}) .
+\end{equation}
+
+\begin{keyresult}[Key result 3.2: covariance stationarity]
+The BEKK model is covariance stationary if all eigenvalues of $A\otimes A+B\otimes B$ are smaller than one in absolute value. Then
+\begin{equation}\label{eq:statcov}
+  \vecop(\bar H)=\big[I-(A\otimes A)'-(B\otimes B)'\big]^{-1}\vecop(CC') .
+\end{equation}
+\end{keyresult}
+
+The largest eigenvalue plays the role of $\alpha+\beta$ in GARCH(1,1). With daily data it is usually close to one.
+
+\subsection{Restricted versions}
+
+In the \emph{diagonal} BEKK model, $A$ and $B$ are diagonal. Then $h_{ij,t}=c^*_{ij}+a_{ii}a_{jj}\varepsilon_{i,t-1}\varepsilon_{j,t-1}+b_{ii}b_{jj}h_{ij,t-1}$. This is a diagonal VECH model with coefficients that guarantee a positive definite matrix, but without spillovers. In the \emph{scalar} BEKK model, $A=aI$ and $B=bI$. The EWMA \eqref{eq:ewma} is the special case $C=0$, $a^2=1-\lambda$ and $b^2=\lambda$.
+
+\subsection{How long does a shock last?}
+
+The coefficients describe the effect on the next day. The effect over several days follows from the VECH form of the model. Let $\mathcal A$ and $\mathcal B$ be the matrices implied by $A$ and $B$. By \eqref{eq:fore}, a shock $\eps_t$ changes the expected covariance matrix $h$ days later, compared with a day without a shock, by
+\begin{equation}\label{eq:persist}
+  \Delta_h=(\mathcal A+\mathcal B)^{h-1}\mathcal A\,\vech(\eps_t\eps_t') .
+\end{equation}
+For $h=1$, the third element is $\eta_2^2$, in agreement with \eqref{eq:h22}. For larger $h$, the effect passes through all elements: a shock to asset 1 raises $h_{11}$, and a part of this increase reaches $h_{22}$ later through $b_{12}$. The complete path should therefore be reported instead of single coefficients.
+
+\begin{illustration}\label{ill:bekk}
+Let $CC'$ have the elements $c^*_{11}=c^*_{22}=0.05$ and $c^*_{12}=0.02$, $a_{11}=0.3$, $a_{12}=0.1$, $a_{21}=0$, $a_{22}=0.2$, and $B=0.95\,I$. Yesterday's variances were 1 and the covariance 0.5. For the shocks $\eps_{t-1}=(-2,-1)'$, $\eta_1=-0.6$ and $\eta_2=-0.2-0.2=-0.4$. Hence
+\begin{align*}
+  h_{11,t}&=0.05+0.36+0.9025=1.313, \qquad h_{12,t}=0.02+0.24+0.4513=0.711, \\
+  h_{22,t}&=0.05+0.16+0.9025=1.113 .
+\end{align*}
+If asset 2 had risen by one unit instead, $\eta_2=-0.2+0.2=0$ and $h_{22,t}=0.953$. The same shock to asset 1 raises the variance of asset 2 in the first case and has no effect in the second.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Which coefficients carry a shock from asset 2 to asset 1? (b) Why does the diagonal BEKK model guarantee a positive definite matrix while the diagonal VECH model does not?
+\end{checkpoint}
+
+% =====================================================================
+\section{Estimation and spillovers}\label{sec:est}
+
+This chapter estimates the BEKK model, tests for spillovers and examines what such a test can show.
+
+\subsection{Quasi maximum likelihood}
+
+If $\mathbf z_t$ is normal, $\eps_t$ given the past is normal with covariance matrix $H_t$. The log-likelihood is a sum over days, as in EMiF I.
+
+\begin{keyresult}[Key result 4.1: log-likelihood]
+\begin{equation}\label{eq:loglik}
+  \ell(\theta)=\sum_{t=1}^{T}\ell_t(\theta), \qquad \ell_t=-\frac12\Big[N\ln2\pi+\ln|H_t|+\eps_t'H_t^{-1}\eps_t\Big] .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The term $\ln|H_t|$ penalises large predicted risk, the last term penalises shocks that are large relative to the prediction. Returns have fatter tails than the normal distribution. Maximising \eqref{eq:loglik} still gives consistent estimates if the mean and $H_t$ are correctly specified, but the usual standard errors are wrong \citep{bollerslev1992}. The robust covariance matrix is
+\begin{equation}\label{eq:robust}
+  \hat V=\hat J^{-1}\hat S\hat J^{-1}, \qquad \hat J=-\frac{\partial^2\ell}{\partial\theta\,\partial\theta'}, \qquad \hat S=\sum_t\frac{\partial\ell_t}{\partial\theta}\frac{\partial\ell_t}{\partial\theta'} .
+\end{equation}
+With fat tails, $\hat S$ is larger than $\hat J$, and robust standard errors are larger than the usual ones.
+
+\subsection{Estimation in practice}
+
+The likelihood has no closed-form maximum. Three practices make the numerical search reliable. The recursion starts from the sample covariance matrix. The starting values come from the diagonal model or from typical GARCH values, $a_{ii}\approx0.25$ and $b_{ii}\approx0.96$, and at least two starting points are used. Finally, the constant can be removed from the search by \emph{covariance targeting}: replace $\bar H$ by the sample covariance matrix and set
+\begin{equation}\label{eq:target}
+  CC'=\bar H-A'\bar HA-B'\bar HB .
+\end{equation}
+This leaves $2N^2$ parameters. The right-hand side must be positive definite, which has to be checked. Even with targeting, a full BEKK model is feasible only for a few assets.
+
+\subsection{Testing for spillovers}
+
+The hypothesis of no spillover from asset 1 to asset 2 is $H_0:a_{12}=b_{12}=0$. With $\theta_s=(a_{12},b_{12})'$ and the corresponding part $\hat V_s$ of \eqref{eq:robust}, the Wald statistic is
+\begin{equation}\label{eq:wald}
+  W=\hat\theta_s'\hat V_s^{-1}\hat\theta_s\ \xrightarrow{d}\ \chi^2_2 .
+\end{equation}
+The absence of spillovers in both directions can also be tested with the likelihood ratio of the full and the diagonal model, which has four restrictions. This statistic follows a $\chi^2_4$ distribution only if the shocks are normal. With fat tails it rejects too often, and the robust Wald test is preferred.
+
+\subsection{What a rejection shows}
+
+A rejection means that past shocks to asset 1 improve the prediction of the variance of asset 2. As with Granger causality in EMiF I, this is a statement about prediction and not about causes. The most important alternative explanation is a \emph{common factor}. Suppose that both returns consist of a common component $f_t$ with changing volatility and an individual component:
+\begin{equation}\label{eq:factor}
+  r_{1t}=f_t+u_{1t}, \qquad r_{2t}=f_t+u_{2t}, \qquad \Var(u_{1t})<\Var(u_{2t}) .
+\end{equation}
+No shock is transmitted from one asset to the other. The volatility of $f_t$, however, is not observed. Both returns are noisy signals of it, and asset 1 is the more precise signal. Its shock therefore helps to predict the variance of asset 2, even when the shock of asset 2 is known.
+
+\begin{table}[H]
+\centering\small
+\caption{Rejection rate of the robust Wald test \eqref{eq:wald} at the 5\% level when there is no transmission. First row: diagonal BEKK model. Second row: common factor \eqref{eq:factor} with GARCH volatility and individual standard deviations of 0.3 and 1.2. $T=3000$, 200 samples per row. Simulated data.}\label{tab:size}
+\input{tables/theory_size.tex}
+\end{table}
+
+\Cref{tab:size} confirms the argument. If the diagonal model is true, the test rejects in \SizeA\ and \SizeB\ of samples, slightly more than the nominal 5\%. If the data contain a common factor, it finds a spillover from the more precise asset in \FacA\ of samples and in the opposite direction in \FacB. The test is not wrong: predictability exists. The interpretation as transmission is wrong. A related problem is known from the literature on contagion: a rise in correlation during a crisis can result from higher volatility of common shocks alone \citep{forbes2002}.
+
+A partial remedy is to remove the common factor before the analysis, for example by using returns net of the market. If a spillover disappears, it was probably due to common news. If it remains, it is specific to the two assets, although another common factor may still be responsible.
+
+\subsection{Comparing forecasts}
+
+A statistically significant spillover may be too small to matter. Forecasts of the variance can be compared with a loss function. For a forecast $h_t$ of the variance of $\varepsilon_t$, the QLIKE loss
+\begin{equation}\label{eq:qlike}
+  L_t=\ln h_t+\frac{\varepsilon_t^2}{h_t}
+\end{equation}
+ranks forecasts correctly although the true variance is replaced by the noisy value $\varepsilon_t^2$ \citep{patton2011}. The mean difference of two models is tested with a $t$ statistic with Newey-West standard errors. Parameters must be estimated before the evaluation period.
+
+\subsection{Is the model adequate?}
+
+If the model is correct, the standardised shocks $\hat{\mathbf z}_t=\hat H_t^{-1/2}\hat{\eps}_t$ are independent with covariance matrix $I_N$. As in EMiF I, the squares $\hat z_{it}^2$ are tested for autocorrelation with the Ljung-Box statistic. In a multivariate model, the products $\hat z_{it}\hat z_{jt}$ must be tested as well. Autocorrelation in the squares shows that a variance is modelled incorrectly, autocorrelation in the products that a covariance is. In samples of many thousands of days, small remaining patterns are statistically significant, and the size of the statistic relative to that of the original returns is more informative than its $p$-value.
+
+\begin{illustration}
+A diagonal BEKK model has $\ell=-4120.6$ and the full model $\ell=-4113.9$. The likelihood ratio is $LR=13.4$, which exceeds the 5\% value of $\chi^2_4$, 9.49. The robust Wald statistic for the same four restrictions is $7.9$. If the errors have fat tails, the second result is the valid one, and the hypothesis of no spillovers is not rejected.
+\end{illustration}
+
+\begin{checkpoint}
+(a) How can a common shock produce an apparent spillover? (b) In \eqref{eq:factor}, from which asset would you expect the stronger apparent spillover, and why?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+Conditional covariance matrix must be positive definite & \eqref{eq:model}, \eqref{eq:pd} \\
+EWMA with one decay factor & \eqref{eq:ewma} \\
+Risk contributions; portfolio with the lowest variance & \eqref{eq:contrib}, \eqref{eq:minvar} \\
+VECH: general, large, not always positive definite & \eqref{eq:vech}, \eqref{eq:dvech} \\
+BEKK: positive definite by construction & \eqref{eq:bekk}, \eqref{eq:proof} \\
+Elements for two assets; spillover coefficients & \eqref{eq:h11}--\eqref{eq:h22} \\
+Stationarity; effect of a shock over time & \eqref{eq:statcov}, \eqref{eq:persist} \\
+Quasi-likelihood, robust errors, spillover test & \eqref{eq:loglik}, \eqref{eq:robust}, \eqref{eq:wald} \\
+Comparison of variance forecasts & \eqref{eq:qlike} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: does volatility spill over from banks to other industries?}\label{sec:case}
+
+\subsection{The question}
+
+The risk committee of a fund holds no bank shares. After a turbulent day in the banking sector, it asks whether it should expect higher volatility in its other holdings on the following day. We examine insurance, construction and oil companies. Insurance is close to banking, construction depends on bank credit, and the oil industry has few direct links.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week07\_data.xlsx} contains daily value-weighted returns of the four US industries and of the market from January 1990 to October 2026. The data are real \citep{frenchdata}. We use two versions, both from January 1991 (\CaseT\ days). The first contains the returns themselves. The second contains returns \emph{net of the market}, $r_{i,t}-\hat\beta_{i,t-1}r_{m,t}$, with betas estimated from the previous 250 days. Raw returns of banks have correlations of \CorRawIns\ with insurance, \CorRawCon\ with construction and \CorRawOil\ with oil. Net of the market, they are \CorNetIns, \CorNetCon\ and $\CorNetOil$. The market is the main link between banks and the last two industries. The notebook \texttt{week07\_case\_study.ipynb} produces all results below.
+
+\subsection{Volatilities move together}
+
+\Cref{fig:ewma} shows EWMA estimates with $\lambda=0.94$ for banks and construction. The two volatilities rise and fall together; their logarithms have a correlation of \VolCorr. The correlation of the returns varies between $\CorrLow$ and \CorrHigh. This plot is often presented as evidence of spillovers. It shows that volatility is common, not that it moves from one industry to the other.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/case_ewma.pdf}
+\caption{EWMA volatility of banks and construction, and correlation of their returns, $\lambda=0.94$. Source of the data: \citet{frenchdata}.}\label{fig:ewma}
+\end{figure}
+
+\subsection{BEKK estimates}
+
+\Cref{tab:bekk} reports full BEKK models for the raw returns. All models are stationary but highly persistent, with largest eigenvalues between 0.995 and 0.998. The own effects $a_{ii}$ and $b_{ii}$ have the usual size. The coefficients that carry volatility \emph{to} banks are small and insignificant. The coefficients \emph{from} banks are significant for construction and oil: $a_{12}$ is positive and $b_{12}$ negative. A shock to banks raises the variance on the next day. The negative $b_{12}$ limits the influence of the \emph{level} of bank volatility: what matters is new turbulence.
+
+\begin{table}[H]
+\centering\small
+\caption{BEKK(1,1) estimates for daily raw returns, 1991 to 2026. Asset 1: banks. Asset 2: industry in the column. Robust standard errors in parentheses.}\label{tab:bekk}
+\input{tables/case_bekk.tex}
+\end{table}
+
+The model removes most of the dependence from the squared returns. \Cref{tab:diag} shows this for banks and construction. The Ljung-Box statistics fall from about ten thousand to values between 30 and 62. They remain significant, so the description is good but not complete. The kurtosis of the standardised shocks is \KurtBan\ and \KurtCon, clearly above 3, which makes robust standard errors necessary.
+
+\begin{table}[H]
+\centering\small
+\caption{Ljung-Box statistics with 20 lags for squared returns, their product, and the standardised shocks of the full BEKK model for banks and construction.}\label{tab:diag}
+\input{tables/case_diag.tex}
+\end{table}
+
+\subsection{Tests of spillovers}
+
+\Cref{tab:tests} reports the tests for all pairs, first with raw returns and then with returns net of the market.
+
+\begin{table}[H]
+\centering\small
+\caption{Tests of volatility spillovers. $LR$: full against diagonal model, four restrictions, 5\% critical value 9.49 under normality. Wald: robust test of two restrictions, 5\% critical value 5.99.}\label{tab:tests}
+\input{tables/case_tests.tex}
+\end{table}
+
+The upper part of \cref{tab:tests} suggests a clear answer. Spillovers from banks are significant for construction ($W=\WRawCon$) and oil ($W=\WRawOil$), but not in the opposite direction. The result for insurance illustrates the role of fat tails: the likelihood ratio rejects the diagonal model ($\LrRawIns$), whereas the robust tests find nothing.
+
+The lower part changes the picture. Net of the market, the spillovers from banks are no longer significant at 5\% ($p$-values of \PNetCon\ for construction and \PNetOil\ for oil). The only small $p$-value, \PbNetCon, belongs to the direction from construction to banks. With six tests, one value of this size is not strong evidence: a correction for multiple tests requires a value below $0.05/6=0.008$. As a further check, we replace banks by the market portfolio. It ``spills over'' to construction and oil even more strongly ($W=\WMktCon$ and $\WMktOil$).
+
+These results agree with the common factor of Chapter 4. News that concerns the whole economy moves all industries. Bank returns are a good signal of the volatility of this news, and the market is a better one.
+
+One reservation concerns the time after 2006. For construction in the years 2007 to 2026, the test net of the market gives a $p$-value of \PHalfNetTwo, compared with \PHalfNetOne\ for 1991 to 2006. A weak link specific to banks and construction in the second period cannot be excluded.
+
+\subsection{How large is the effect?}
+
+We now ask what the coefficients mean for risk on the following days.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/case_news.pdf}
+\caption{Change in the volatility of three industries on the day after a shock to banks, relative to a day without shocks. Shock to the industry itself: zero.}\label{fig:casenews}
+\end{figure}
+
+\Cref{fig:casenews} translates the coefficients into volatility. Starting from average conditions, construction has an annualised volatility of \NewsBase\%. A fall of banks by 5\%, with no change in construction, raises it to \NewsAlone\%. Such a day is unusual, because construction normally falls by about \NewsFall\% at the same time. If both occur, volatility rises to \NewsJoint\%, compared with \NewsDiag\% in the diagonal model. The spillover is statistically clear but small.
+
+\Cref{fig:persist} follows the second case over 60 days with \eqref{eq:persist}. Both models imply that the effect of a shock disappears slowly: in the full model, the increase in the variance is \PerFullOne\ on the first day and still \PerFullSixty\ after 60 trading days. The diagonal model starts at \PerDiagOne\ and ends at \PerDiagSixty. The difference between the models thus lies in the size of the first reaction and not in its duration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{figures/case_persist.pdf}
+\caption{Expected increase in the daily variance of construction after a fall of banks by 5\% and of construction by \NewsFall\%, raw returns.}\label{fig:persist}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{QLIKE loss of one-day variance forecasts, January 2011 to October 2026 (\NumOut\ days), parameters estimated with data up to December 2010. Positive differences favour the full model.}\label{tab:qlike}
+\input{tables/case_qlike.tex}
+\end{table}
+
+\Cref{tab:qlike} compares forecasts out of sample. Including banks improves the forecasts for construction ($t=\QlCon$) and oil ($t=\QlOil$), but the two series of forecasts are almost identical (correlations of \QcCon\ and \QcOil). The improvement does not require that banks transmit volatility. It is what the common factor predicts: an additional signal of common volatility is useful.
+
+\subsection{Interpretation}
+
+The committee should not ignore a turbulent day in banks: it is a signal that the volatility of the whole market has increased, and forecasts that use it are slightly better. It should not conclude that problems of banks cause volatility in construction or oil. When the market is taken into account, this link disappears or becomes weak. A direct measure of market volatility would be a better signal than the returns of one industry.
+
+The analysis has limits. Removing the market may also remove a genuine effect of banks, because a banking crisis moves the whole market. A lag of one day is long for liquid stocks: most of the reaction takes place on the same day and appears in the correlation, not in the spillover coefficients. And with two assets at a time, a third industry can be the true origin. Week 11 returns to this question with a method for many institutions.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item What would make a spillover test informative about contagion? Think of the data, the horizon and the events.
+  \item Is a lag of one day the right horizon for stock prices? What would change with hourly data?
+  \item Could the use of returns net of the market remove a genuine effect of banks? How would you examine this?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

@@ -1,0 +1,473 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\VaR}{\mathit{VaR}}
+\newcommand{\ES}{\mathit{ES}}
+\newcommand{\ind}{\mathbf 1}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 9}{Lecture notes}
+
+\title{\textbf{Week 9: Tail Risk}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W9.\arabic*,leftmargin=3.2em]
+  \item Derive value at risk and expected shortfall for a given distribution (Bloom: Apply; serves CLO5).
+  \item Estimate tail risk with several methods and backtest the result (Bloom: Evaluate; serves CLO5 and CLO7).
+  \item Estimate and interpret a quantile regression (Bloom: Apply; serves CLO5).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use quantiles and fat tails (Week 2), GARCH and EWMA volatility and likelihood ratio tests (Week 8). Weeks 7 and 8 of this course modelled variances and correlations. These describe ordinary days. This week measures extreme losses. The two measures of Week 10, MES and CoVaR, are the measures of this week made conditional on another institution or on the system.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols. $R$ is a return; a loss is a negative return. $\VaR$ and $\ES$ are reported as positive numbers. The letter $p$ denotes the probability of the tail, for example 1\%. Many texts use the confidence level $1-p=99\%$ instead.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 9.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Domain \\
+\midrule
+$p$ & Tail probability & $0<p<1$, usually 0.01 or 0.05 \\
+$\VaR_p$, $\ES_p$ & Value at risk, expected shortfall & usually positive \\
+$q_p(R)$; $\hat q_p$ & $p$ quantile of $R$; sample quantile & real \\
+$\Phi$, $\varphi$ & Distribution and density function of $N(0,1)$ & \\
+$\sigma_t$; $z_t$ & Volatility forecast for day $t$; standardised return $R_t/\sigma_t$ & \\
+$w$ & Length of the estimation window & days \\
+$I_t$; $n$, $\hat\pi$ & Exceedance indicator; number and share of exceedances & 0 or 1; $\hat\pi=n/T$ \\
+$n_{ij}$, $\hat\pi_{ij}$ & Number and share of moves from state $i$ to state $j$ & \\
+$u$; $\beta$, $\xi$ & Threshold; scale and shape of the tail (Chapter 2 only) & $\beta>0$ \\
+$\varrho_p$ & Check function of quantile regression & $\ge0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Measures of tail risk}\label{sec:measures}
+
+This chapter defines the two standard measures, derives them for known distributions and compares their properties.
+
+\subsection{Value at risk}
+
+\begin{definition}[Value at risk]\label{def:var}
+$\VaR_p$ is the loss that is exceeded with probability $p$ over a given horizon:
+\begin{equation}\label{eq:var}
+  \Pr(R\le-\VaR_p)=p, \qquad \VaR_p=-q_p(R) .
+\end{equation}
+\end{definition}
+
+A one-day $\VaR_{1\%}$ of 3\% means that on 1 day in 100 the loss is expected to be larger than 3\%. The definition contains three choices: the horizon, the probability and the portfolio. It says nothing about the size of the losses on the bad days.
+
+\subsection{Expected shortfall}
+
+\begin{definition}[Expected shortfall]\label{def:es}
+$\ES_p$ is the average loss in the worst share $p$ of cases:
+\begin{equation}\label{eq:es}
+  \ES_p=\frac1p\int_0^p\VaR_u\,du . \qquad\text{For a continuous distribution, } \ES_p=-\E[R\mid R\le-\VaR_p] .
+\end{equation}
+\end{definition}
+
+Since $\VaR_u\ge\VaR_p$ for every $u\le p$, the average is at least as large as $\VaR_p$. If the worst losses double and all others are unchanged, $\VaR_p$ may stay the same, but $\ES_p$ rises.
+
+\subsection{Normal distribution}
+
+Let $R\sim N(\mu,\sigma^2)$ and write $R=\mu+\sigma z$. The $p$ quantile of $z$ is $\Phi^{-1}(p)$, a negative number for $p<\tfrac12$. For the expected shortfall we need $\E[z\mid z\le c]$ with $c=\Phi^{-1}(p)$. Because $\varphi'(x)=-x\varphi(x)$,
+\begin{equation*}
+  \int_{-\infty}^{c}x\,\varphi(x)\,dx=-\varphi(c), \qquad\text{so}\qquad \E[z\mid z\le c]=-\frac{\varphi(c)}{p} .
+\end{equation*}
+
+\begin{keyresult}[Key result 1.1: VaR and ES of a normal return]
+\begin{equation}\label{eq:normal}
+  \VaR_p=-\mu-\sigma\,\Phi^{-1}(p), \qquad \ES_p=-\mu+\sigma\,\frac{\varphi\big(\Phi^{-1}(p)\big)}{p} .
+\end{equation}
+For $\mu=0$ and $p=1\%$: $\VaR=2.33\,\sigma$ and $\ES=2.67\,\sigma$.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Under normality, both measures are multiples of the standard deviation. They contain no information that $\sigma$ does not already contain. Tail measures are useful because returns are \emph{not} normal. \Cref{tab:ratio} compares three distributions with the same standard deviation. For $p=5\%$, the VaR of the distribution with fat tails is \emph{smaller} than that of the normal distribution, although its extreme losses are much larger. For $p=1\%$ the order is reversed. The ratio of ES to VaR is a simple indicator of fat tails.
+
+\begin{table}[H]
+\centering\small
+\caption{VaR and ES of returns with mean zero and standard deviation one.}\label{tab:ratio}
+\input{tables/theory_ratio.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{figures/theory_tail.pdf}
+\caption{Left tail of a normal and of a Student $t$ distribution with the same standard deviation. The vertical lines show $\VaR_{1\%}$ and $\ES_{1\%}$ of the Student $t$ distribution.}\label{fig:tail}
+\end{figure}
+
+\subsection{Diversification and coherence}
+
+A measure of risk should not increase when two portfolios are combined. \citet{artzner1999} call a measure \emph{coherent} if it satisfies four conditions: a portfolio that never loses more than another has no higher risk; risk is proportional to size; adding cash reduces risk by the same amount; and
+\begin{equation}\label{eq:subadd}
+  \varrho(X+Y)\le\varrho(X)+\varrho(Y) \qquad\text{(subadditivity)} .
+\end{equation}
+
+\begin{keyresult}[Key result 1.2: subadditivity]
+Expected shortfall is coherent. Value at risk satisfies the first three conditions but can violate \eqref{eq:subadd}. For jointly normal returns and $p<\tfrac12$, VaR is subadditive as well.
+\end{keyresult}
+
+The last statement follows from \eqref{eq:normal}, because the standard deviation is subadditive: $\sigma_{X+Y}\le\sigma_X+\sigma_Y$ for every correlation. The illustration shows a violation. It concerns rare and large losses, such as defaults, for which VaR is least suitable.
+
+The proportionality to size has a further consequence. As for the standard deviation in Week 7, $\ES_p$ of a portfolio can be divided into contributions, $\ES_p=\sum_iw_i\,\partial\ES_p/\partial w_i$. Week 10 shows that the derivative is the marginal expected shortfall of asset $i$.
+
+\begin{illustration}\label{ill:bonds}
+Two bonds default independently with a probability of 4\%. In a default the investor loses 100; otherwise nothing. For one bond, the probability of a loss is below 5\%, so $\VaR_{5\%}=0$. A portfolio with half of each loses 50 with probability $2\times0.04\times0.96=7.68\%$ and 100 with probability $0.16\%$. A loss occurs with probability $7.84\%>5\%$, so $\VaR_{5\%}=50$. According to VaR, diversification has increased the risk. Expected shortfall of one bond is $(0.04\times100+0.01\times0)/0.05=80$; that of the portfolio is $(0.0016\times100+0.0484\times50)/0.05=51.6$. Diversification has reduced it.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Which measure changes if the worst possible loss doubles while all other outcomes stay the same? (b) Why does the comparison of VaR at 5\% not reveal that the Student $t$ distribution in \cref{tab:ratio} is more dangerous?
+\end{checkpoint}
+
+% =====================================================================
+\section{Estimating VaR and ES}\label{sec:est}
+
+Chapter 1 assumed a known distribution. This chapter estimates tomorrow's VaR and ES from past returns with three methods and one extension. For daily returns, the mean is small relative to the volatility and is set to zero.
+
+\subsection{Historical simulation}
+
+Historical simulation (HS) uses the empirical distribution of the last $w$ returns. The estimate of VaR is their sample quantile, and that of ES the average of the returns below it:
+\begin{equation}\label{eq:hs}
+  \widehat{\VaR}^{HS}_{p,t+1}=-\hat q_p(R_{t-w+1},\dots,R_t), \qquad
+  \widehat{\ES}^{HS}_{p,t+1}=-\frac{\sum_{s}R_s\ind\{R_s\le\hat q_p\}}{\sum_{s}\ind\{R_s\le\hat q_p\}} .
+\end{equation}
+The method assumes no distribution and is easy to explain. It has two weaknesses. First, few observations lie in the tail. With $p=1\%$ and $w=500$, the estimates rest on five returns. \Cref{tab:precision} shows the consequence for independent returns with fat tails: the standard error is \PrecVar\ of the true VaR and \PrecEs\ of the true ES.
+
+\begin{table}[H]
+\centering\small
+\caption{Precision of historical simulation at $p=1\%$ for independent Student $t$ returns with 5 degrees of freedom. Bias and standard error relative to the true value. 10,000 samples. Simulated data.}\label{tab:precision}
+\input{tables/theory_precision.tex}
+\end{table}
+
+Second, all returns in the window have the same weight. If volatility rises, the estimate changes only when enough new losses have entered the window, and it stays high until they leave it. \Cref{fig:late} illustrates both effects. The two weaknesses call for opposite remedies. A longer window is more precise if nothing changes and adapts more slowly if something does, the trade-off of Week 3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/theory_late.pdf}
+\caption{Forecasts of the 1\% quantile when the volatility of returns triples between day 550 and day 700. Simulated data.}\label{fig:late}
+\end{figure}
+
+\subsection{Conditional normal distribution}
+
+The second method uses a volatility forecast $\hat\sigma_{t+1}$ from an EWMA or GARCH model and assumes $R_{t+1}\,|\,\text{past}\sim N(0,\sigma_{t+1}^2)$. By \eqref{eq:normal},
+\begin{equation}\label{eq:norm}
+  \widehat{\VaR}^{N}_{p,t+1}=-\hat\sigma_{t+1}\Phi^{-1}(p), \qquad \widehat{\ES}^{N}_{p,t+1}=\hat\sigma_{t+1}\,\frac{\varphi(\Phi^{-1}(p))}{p} .
+\end{equation}
+It reacts within days. Its weakness is the normal tail. Volatility models explain a part of the kurtosis of returns, but the standardised returns still have fat tails (EMiF I, Week 8). At $p=1\%$, the normal quantile is therefore too small.
+
+\subsection{Filtered historical simulation}
+
+The third method combines the strengths of the others \citep{baroneadesi1999,mcneil2000}. The returns are first divided by their volatility forecasts. The standardised returns $\hat z_s=R_s/\hat\sigma_s$ have an approximately constant distribution, so a long window is appropriate. Their empirical quantile is then multiplied by the current volatility.
+
+\begin{keyresult}[Key result 2.1: filtered historical simulation]
+With $\hat z_s=R_s/\hat\sigma_s$ and $\hat q^{z}_p=\hat q_p(\hat z_{t-w+1},\dots,\hat z_t)$,
+\begin{equation}\label{eq:fhs}
+  \widehat{\VaR}^{FHS}_{p,t+1}=-\hat\sigma_{t+1}\,\hat q^{z}_p, \qquad
+  \widehat{\ES}^{FHS}_{p,t+1}=-\hat\sigma_{t+1}\,\operatorname{mean}\big(\hat z_s\,\big|\,\hat z_s\le\hat q^{z}_p\big) .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The first factor describes how risky markets are today. The second describes how extreme bad days are, relative to the current volatility. If the standardised returns were normal, $\hat q^z_{1\%}$ would be $-2.33$; for stock returns it is usually between $-2.5$ and $-3$. The method inherits the reaction of the volatility model and the tail of the data. It also inherits the errors of the volatility model.
+
+\subsection{A model for the tail}
+
+The empirical quantile cannot describe losses larger than those in the window. Extreme value theory offers a parametric form for the tail alone. Let $L=-R$ be the loss and $u$ a high threshold. For a wide class of distributions, the excesses $L-u$ of losses above $u$ approximately follow a generalised Pareto distribution with scale $\beta>0$ and shape $\xi$:
+\begin{equation}\label{eq:gpd}
+  \Pr(L-u>x\,|\,L>u)\approx\Big(1+\xi\,\frac x\beta\Big)^{-1/\xi}, \qquad x\ge0 .
+\end{equation}
+A positive $\xi$ means fat tails. For a Student $t$ distribution, $\xi$ is the inverse of the degrees of freedom. The parameters are estimated by maximum likelihood from the losses above $u$. If $N_u$ of $w$ losses exceed $u$, setting the tail probability equal to $p$ and solving for the loss gives
+\begin{equation}\label{eq:evt}
+  \widehat{\VaR}_p=u+\frac{\hat\beta}{\hat\xi}\left[\Big(\frac{p}{N_u/w}\Big)^{-\hat\xi}-1\right], \qquad
+  \widehat{\ES}_p=\frac{\widehat{\VaR}_p+\hat\beta-\hat\xi u}{1-\hat\xi} \quad (0<\hat\xi<1) .
+\end{equation}
+\citet{mcneil2000} apply these formulas to standardised returns and multiply the results by $\hat\sigma_{t+1}$, as in \eqref{eq:fhs}. The advantage over the empirical quantile is largest for very small $p$. The choice of $u$ is a compromise: a low threshold violates the approximation, a high threshold leaves few observations.
+
+For example, let 5\% of losses exceed $u=2\%$, with $\hat\beta=0.7$ and $\hat\xi=0.2$. Then $\VaR_{1\%}=2+3.5\,(0.2^{-0.2}-1)=3.33\%$ and $\ES_{1\%}=(3.33+0.7-0.4)/0.8=4.54\%$. The same estimates give $\VaR_{0.1\%}=2+3.5\,(0.02^{-0.2}-1)=6.15\%$, for which a window of 500 days contains no usable quantile.
+
+\subsection{Longer horizons}
+
+A one-day VaR is often converted to $h$ days by multiplying with $\sqrt h$. This is exact for independent normal returns with constant volatility and mean zero. With changing volatility it is only an approximation: after a calm period it understates the risk of the coming weeks, because volatility tends to return to its mean. FHS can be extended by drawing paths of standardised returns and updating the volatility along each path.
+
+\begin{illustration}
+The last ten returns, in percent and sorted, are $-3.0$, $-1.2$, $-0.8$, $-0.5$, $-0.1$, $0.2$, $0.4$, $0.7$, $1.1$ and $1.6$. We use $p=20\%$ and take the second-lowest value as the sample quantile. HS gives $\VaR=1.2$ and $\ES=(3.0+1.2)/2=2.1$. The volatility forecast for tomorrow is $2.0\%$, higher than in most of the past ten days. The normal method gives $\VaR=0.842\times2.0=1.68$ and $\ES=(0.280/0.20)\times2.0=2.80$. The two lowest standardised returns are $-1.9$ and $-1.1$. FHS gives $\VaR=1.1\times2.0=2.2$ and $\ES=1.5\times2.0=3.0$. The last two methods take into account that volatility has risen.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why does historical simulation react late to a crisis, and why does it stay high afterwards? (b) Which two assumptions does FHS make about the standardised returns?
+\end{checkpoint}
+
+% =====================================================================
+\section{Backtesting}\label{sec:back}
+
+A VaR forecast cannot be compared with an observed VaR. It makes a statement about probabilities, which can be tested over many days. This chapter presents the standard tests.
+
+\subsection{Exceedances}
+
+Define the indicator of an exceedance,
+\begin{equation}\label{eq:hit}
+  I_t=\ind\{R_t<-\widehat{\VaR}_{p,t}\} .
+\end{equation}
+If the forecasts are correct, $\Pr(I_t=1\,|\,\text{past})=p$ on every day. This statement has two parts. On average, exceedances occur with frequency $p$. And they cannot be predicted: after an exceedance, the probability of another one is still $p$. The exceedances are then independent draws with probability $p$.
+
+\subsection{Unconditional coverage}
+
+Among $T$ days there are $n$ exceedances. For independent draws with probability $\pi$, the likelihood is $(1-\pi)^{T-n}\pi^n$. It is largest at $\hat\pi=n/T$. \citet{kupiec1995} compares it with the likelihood at $\pi=p$.
+
+\begin{keyresult}[Key result 3.1: test of unconditional coverage]
+\begin{equation}\label{eq:uc}
+  LR_{uc}=-2\ln\frac{(1-p)^{T-n}\,p^{n}}{(1-\hat\pi)^{T-n}\,\hat\pi^{n}}\ \overset{a}{\sim}\ \chi^2_1 .
+\end{equation}
+Reject correct coverage at the 5\% level if $LR_{uc}>3.84$.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The statistic compares the promised with the observed frequency. It rejects both too many and too few exceedances. Too few are also an error: the bank holds more capital than necessary, or its positions differ from those in the model.
+
+The test needs much data. \Cref{tab:power} shows that with 250 days, one year, any number of exceedances from 1 to 6 is accepted. A model whose true probability is 2\% instead of 1\%, twice the promised risk, is rejected in only \PowYear\ of cases. With ten years, the rate is \PowTen. A successful backtest over one year is weak evidence for a model. In short samples the $\chi^2$ approximation is also imprecise. With 250 days, a correct model has no exceedance at all in $0.99^{250}=8.1\%$ of cases, and the test then rejects it.
+
+\begin{table}[H]
+\centering\small
+\caption{Properties of the coverage test at the 5\% level for $p=1\%$ and independent exceedances. Simulated data.}\label{tab:power}
+\input{tables/theory_power.tex}
+\end{table}
+
+\subsection{Independence}
+
+A model can have the correct average and still fail when it matters. \citet{christoffersen1998} tests whether exceedances follow each other. Let $n_{ij}$ be the number of days on which state $i$ is followed by state $j$, where 1 denotes an exceedance, and
+\begin{equation*}
+  \hat\pi_{01}=\frac{n_{01}}{n_{00}+n_{01}}, \qquad \hat\pi_{11}=\frac{n_{11}}{n_{10}+n_{11}}, \qquad \hat\pi_2=\frac{n_{01}+n_{11}}{T-1} .
+\end{equation*}
+
+\begin{keyresult}[Key result 3.2: independence and conditional coverage]
+\begin{align}
+  LR_{ind} &= -2\ln\frac{(1-\hat\pi_2)^{n_{00}+n_{10}}\,\hat\pi_2^{\,n_{01}+n_{11}}}{(1-\hat\pi_{01})^{n_{00}}\,\hat\pi_{01}^{\,n_{01}}\,(1-\hat\pi_{11})^{n_{10}}\,\hat\pi_{11}^{\,n_{11}}}\ \overset{a}{\sim}\ \chi^2_1, \label{eq:ind}\\
+  LR_{cc} &= LR_{uc}+LR_{ind}\ \overset{a}{\sim}\ \chi^2_2 . \label{eq:cc}
+\end{align}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Under independence, the probability of an exceedance is the same after a calm day and after an exceedance, $\pi_{01}=\pi_{11}$. The statistic tests this equality. Clustered exceedances are more dangerous than isolated ones, because several large losses in a short time can exhaust the capital of a bank.
+
+\subsection{A test with more information}
+
+The independence test considers only two consecutive days. Exceedances may also be separated by some calm days within a crisis, or depend on the level of VaR. The dynamic quantile test of \citet{englemanganelli2004} uses a regression. Let $Hit_t=I_t-p$, which has mean zero and cannot be predicted if the model is correct. Regress it on a vector $\mathbf x_t$ that contains a constant, lagged values $Hit_{t-1},\dots,Hit_{t-m}$ and $\widehat{\VaR}_{p,t}$:
+\begin{equation}\label{eq:dq}
+  DQ=\frac{\big(\sum_t\mathbf x_tHit_t\big)'\big(\sum_t\mathbf x_t\mathbf x_t'\big)^{-1}\big(\sum_t\mathbf x_tHit_t\big)}{p(1-p)}\ \overset{a}{\sim}\ \chi^2_{m+2} .
+\end{equation}
+
+\subsection{Testing expected shortfall}
+
+Coverage tests do not use the size of the losses. If the ES forecast is correct, the average loss on days with an exceedance equals the average forecast. \citet{mcneil2000} standardise the differences,
+\begin{equation}\label{eq:estest}
+  e_t=\frac{-R_t-\widehat{\ES}_{p,t}}{\hat\sigma_t} \quad\text{for days with } I_t=1, \qquad H_0:\E[e_t]=0 ,
+\end{equation}
+and test the mean of $e_t$. A positive mean indicates that the losses beyond VaR are larger than predicted. The number of observations is only $n$, so the test has little power for small $p$. It also depends on VaR: a model with a VaR that is too low includes days with moderate losses.
+
+\begin{illustration}
+A backtest with $T=1000$ and $p=1\%$ has $n=20$ exceedances, so $\hat\pi=2\%$. Then
+\begin{equation*}
+  LR_{uc}=-2\big[980\ln(0.99/0.98)+20\ln(0.01/0.02)\big]=-2\,[9.95-13.86]=7.83>3.84 .
+\end{equation*}
+Coverage is rejected. Four of the exceedances follow immediately after another: $n_{11}=4$, $n_{10}=n_{01}=16$, $n_{00}=963$. Then $\hat\pi_{01}=1.6\%$, $\hat\pi_{11}=20\%$ and $LR_{ind}=12.64$. The exceedances cluster. The joint statistic is $LR_{cc}=20.47$, compared with the 5\% value 5.99.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Can a model pass the coverage test and fail the independence test? Give an example. (b) A model has one exceedance in 250 days at $p=1\%$. What can you conclude?
+\end{checkpoint}
+
+% =====================================================================
+\section{Quantile regression}\label{sec:qr}
+
+The methods of Chapter 2 first describe the distribution and then compute the quantile. This chapter models the quantile directly as a function of observed variables.
+
+\subsection{The check function}
+
+OLS estimates a conditional mean by minimising squared errors. A quantile minimises a different loss, the check function \citep{koenker1978}:
+\begin{equation}\label{eq:check}
+  \varrho_p(u)=u\,\big(p-\ind\{u<0\}\big)=\begin{cases}p\,u, & u\ge0,\\ (1-p)\,|u|, & u<0 .\end{cases}
+\end{equation}
+
+\begin{keyresult}[Key result 4.1: a quantile minimises the expected check function]
+For a random variable $y$ with continuous distribution function $F$, the value $c$ that minimises $\E[\varrho_p(y-c)]$ satisfies $F(c)=p$.
+\end{keyresult}
+
+To prove this, consider the effect of raising $c$ slightly. For outcomes above $c$, which have probability $1-F(c)$, the loss falls at the rate $p$. For outcomes below $c$, it rises at the rate $1-p$. The derivative is
+\begin{equation*}
+  \frac{d}{dc}\E[\varrho_p(y-c)]=(1-p)F(c)-p\,[1-F(c)]=F(c)-p ,
+\end{equation*}
+which is zero at the $p$ quantile, negative before and positive after it.
+
+\paragraph{Reading the result.}
+For $p=0.05$, an outcome below the estimate costs 19 times as much as an outcome at the same distance above it. The estimate is therefore pushed down until only 5\% of the outcomes lie below (\cref{fig:qr}, left). For $p=0.5$ the function is proportional to $|u|$, and the solution is the median.
+
+\subsection{The regression}
+
+\begin{definition}[Quantile regression]\label{def:qr}
+\begin{equation}\label{eq:qr}
+  \mathcal Q_p(y_t\,|\,x_t)=x_t'\beta_p, \qquad \hat\beta_p=\arg\min_\beta\sum_{t=1}^{T}\varrho_p(y_t-x_t'\beta) .
+\end{equation}
+\end{definition}
+
+There is one coefficient vector for each $p$. The minimisation has no closed form but can be written as a linear programme, which is solved exactly and quickly. In a sample, about a share $p$ of the residuals is negative. Extreme values of $y_t$ have limited influence, because only their sign relative to the line matters for the solution.
+
+The interpretation differs from OLS. $\beta_p$ describes how the $p$ quantile of $y$ changes with $x$. A useful benchmark is the model
+\begin{equation}\label{eq:locscale}
+  y_t=x_t'\beta+(x_t'\gamma)\,\varepsilon_t, \qquad \varepsilon_t \text{ independent of } x_t, \quad x_t'\gamma>0 .
+\end{equation}
+Its quantiles are $x_t'\beta+(x_t'\gamma)F_\varepsilon^{-1}(p)$, so $\beta_p=\beta+\gamma\,F_\varepsilon^{-1}(p)$. If $x$ affects only the mean ($\gamma$ has a non-zero constant only), the slope is the same for all $p$. If $x$ raises the dispersion, the slope is lower in the left tail than at the median. Differences between the slopes thus show that $x$ changes the \emph{risk} of $y$ and not only its expected value (\cref{fig:qr}, right).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/theory_quantreg.pdf}
+\caption{Left: check function for two values of $p$. Right: quantile regression lines for data in which $x$ raises the dispersion of $y$ but hardly its mean. Simulated data.}\label{fig:qr}
+\end{figure}
+
+\subsection{Inference and limits}
+
+The variance of $\hat\beta_p$ depends on the density of the data near the quantile. In the tail this density is low and difficult to estimate, so standard errors are large and are often obtained with a bootstrap. For time series, blocks of observations should be drawn. Two further points require attention. Lines estimated separately for different $p$ can cross, which would mean that the 1\% quantile lies above the 5\% quantile. And very small $p$ require long samples: with $p=1\%$ and 500 observations, only five residuals lie below the line.
+
+\subsection{VaR by quantile regression}
+
+A VaR model results if $x_t$ contains variables known on day $t-1$, for example a volatility forecast:
+\begin{equation}\label{eq:qrvar}
+  \widehat{\VaR}^{QR}_{p,t}=-\big(\hat a_p+\hat b_p\hat\sigma_t\big) .
+\end{equation}
+The normal method \eqref{eq:norm} is the special case $a_p=0$, $b_p=\Phi^{-1}(p)$. FHS sets $a_p=0$ and estimates $b_p$ from a window. Quantile regression estimates both. In Week 10, $x_t$ contains the return of a bank, and the quantile is that of the whole financial system.
+
+\subsection{Comparing VaR models}
+
+By Key result 4.1, the check function is also the appropriate loss for the comparison of VaR forecasts. The model with the lowest average of
+\begin{equation}\label{eq:loss}
+  L_t=\varrho_p\big(R_t+\widehat{\VaR}_{p,t}\big)
+\end{equation}
+is preferred, and differences are tested with Newey-West standard errors as in Weeks 7 and 8. For ES no such loss function exists on its own \citep{gneiting2011}: it can be evaluated only together with VaR. This is one reason why ES, although superior by the criteria of Chapter 1, is more difficult to backtest.
+
+\begin{illustration}
+Let $y=(-4,-1,0,1,3)$ and $p=0.2$. For $c=-4$ the residuals are $0,3,4,5,7$ and the sum of the check function is $0.2\times19=3.8$. For $c=-1$ they are $-3,0,1,2,4$, which gives $0.8\times3+0.2\times7=3.8$. For $c=0$ the result is $0.8\,(4+1)+0.2\,(1+3)=4.8$. Every value between $-4$ and $-1$ is optimal: exactly one of five observations lies below it. Sample quantiles are not unique if $Tp$ is an integer, and software packages choose different conventions.
+\end{illustration}
+
+\begin{checkpoint}
+(a) The slope of a bank's return on the market return is 0.4 at the median and 1.1 at the 5\% quantile. What does this mean? (b) Why are extreme observations less influential than in OLS?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+Value at risk and expected shortfall; normal formulas & \eqref{eq:var}, \eqref{eq:es}, \eqref{eq:normal} \\
+Subadditivity: ES yes, VaR not always & \eqref{eq:subadd} \\
+Historical simulation, normal method, FHS & \eqref{eq:hs}, \eqref{eq:norm}, \eqref{eq:fhs} \\
+Generalised Pareto tail & \eqref{eq:gpd}, \eqref{eq:evt} \\
+Coverage, independence, joint test, $DQ$ & \eqref{eq:uc}, \eqref{eq:ind}, \eqref{eq:cc}, \eqref{eq:dq} \\
+Test of expected shortfall & \eqref{eq:estest} \\
+Check function and quantile regression & \eqref{eq:check}, \eqref{eq:qr} \\
+Quantile regression VaR; comparison of models & \eqref{eq:qrvar}, \eqref{eq:loss} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: do VaR models hold in a crisis?}\label{sec:case}
+
+\subsection{The question}
+
+Banks may use internal models to measure market risk, and supervisors judge the models by their exceedances. \citet{berkowitz2002} examined the models of large US banks and found that their forecasts were often conservative on average, while exceedances could be large and occur close together. A supervisor reviews a bank that uses historical simulation and reports an exceedance rate close to the promised one in most years. We ask whether common VaR models keep their promise when it matters.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week09\_data.xlsx} contains the daily return of the US stock market from January 1988 to October 2026. The data are real \citep{frenchdata}. The standard deviation is \SdAll\% and the kurtosis \KurtAll. The largest loss, \WorstRet\%, occurred on \WorstDay. In the whole sample, $\VaR_{1\%}$ is \VarAll\% and $\ES_{1\%}$ is \EsAll\%. A normal distribution with the same standard deviation would give \VarNor\% and \EsNor\%. The notebook \texttt{week09\_case\_study.ipynb} produces all results below.
+
+\subsection{Four models}
+
+We forecast $\VaR_{1\%}$ for each of the \NumDays\ trading days from January 1990 with four models that use only earlier data: historical simulation with 500 days; the normal method with EWMA volatility ($\lambda=0.94$); FHS with the same volatility and 500 days; and the quantile regression \eqref{eq:qrvar} on the same volatility, estimated again every 20 days with all past data. Its last estimate is $\hat a=\QrA$ and $\hat b=\QrB$, compared with $0$ and $-2.33$ for the normal method. The intercept makes VaR higher in calm periods.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_var.pdf}
+\caption{Daily returns of the US stock market and two forecasts of the 1\% quantile. Red points: exceedances of historical simulation. Top: all days. Bottom: June 2007 to December 2009. Source of the data: \citet{frenchdata}.}\label{fig:var}
+\end{figure}
+
+\subsection{Backtests for the whole period}
+
+\begin{table}[H]
+\centering\small
+\caption{Backtests of $\VaR_{1\%}$, January 1990 to October 2026. Expected number of exceedances: \ExpN. $\hat\pi_{11}$: probability of an exceedance on the day after an exceedance. $DQ$ with five lags. $p$-values in parentheses.}\label{tab:tests}
+\resizebox{\linewidth}{!}{\input{tables/case_tests.tex}}
+\end{table}
+
+\Cref{tab:tests} separates the models clearly. Historical simulation has an exceedance rate of \RateHs\%, the normal method \RateEw\%. Both are rejected by the coverage test. Quantile regression is better (\RateQr\%) but is also rejected. FHS is the only model with correct coverage (\RateFh\%, $p$-value \UcpFh).
+
+The exceedances of historical simulation cluster. On the day after an exceedance, the probability of another is \PoneHs\%, eight times the promised value. For FHS it is \PoneFh\%. Even FHS is not perfect: the independence test rejects it narrowly ($p$-value 0.048), and the $DQ$ test, which uses five lags and the level of VaR, rejects all four models. Its statistic is \DqFh\ for FHS and \DqHs\ for historical simulation.
+
+\subsection{Crises}
+
+\begin{table}[H]
+\centering\small
+\caption{Number and rate of exceedances of $\VaR_{1\%}$ by period. An asterisk marks rates for which the coverage test rejects at the 5\% level. The crisis periods are whole calendar years, chosen because they are known as crises.}\label{tab:periods}
+\resizebox{\linewidth}{!}{\input{tables/case_periods.tex}}
+\end{table}
+
+\Cref{tab:periods} answers the question of the supervisor. In calm years, historical simulation has a rate of \CalmHs\%, almost exactly as promised. In 2007 to 2009 it is \GfcHs\%, in 2020 \CovHs\%. In the three months after 15 September 2008, the model was exceeded on \SepHs\ of \SepDays\ days, when one exceedance or none was expected. The bank could truthfully report a good record for most years, and the model failed exactly when losses were large.
+
+The normal method shows a different pattern. Its excess is spread more evenly over time: it has twice as many exceedances as promised even in calm years (\CalmEw\%), because the normal quantile is too small. In 2007 to 2009 its rate is only slightly higher, but in 2020 it reaches \CovEw\%. FHS combines both improvements. Its rate is \GfcFh\% in the financial crisis and \CovFh\% in 2020, and it is not rejected in any period. Quantile regression works well in calm years but not in the two largest crises: its slope is estimated from all past data, in which such volatility was rare. \Cref{fig:cum} summarises the difference between a steady excess and an excess that comes in jumps.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/case_cumulative.pdf}
+\caption{Cumulative number of exceedances of $\VaR_{1\%}$ and the expected number.}\label{fig:cum}
+\end{figure}
+
+\subsection{Losses beyond VaR}
+
+\begin{table}[H]
+\centering\small
+\caption{Average loss and average forecast of $\ES_{1\%}$ on days with an exceedance, in percent, and $t$ statistic for \eqref{eq:estest}.}\label{tab:es}
+\input{tables/case_es.tex}
+\end{table}
+
+\Cref{tab:es} shows that losses beyond the VaR of the normal model are on average \LossEw\%, compared with a forecast of \EsfEw\%. The normal distribution underestimates the size of extreme losses as well as their frequency. For FHS, the losses agree with the forecast ($t=\EstFh$). The result for historical simulation ($t=\EstHs$) needs care. The average loss equals the average ES forecast, but the model is exceeded far too often. A correct average size of too many exceedances is not a sign of a good model.
+
+\subsection{Which model is best?}
+
+\begin{table}[H]
+\centering\small
+\caption{Mean VaR and mean check loss \eqref{eq:loss} (multiplied by 100). $t$ statistics against historical simulation; positive values favour the model.}\label{tab:loss}
+\input{tables/case_loss.tex}
+\end{table}
+
+By the check loss (\cref{tab:loss}), the three models with changing volatility are significantly better than historical simulation. FHS reduces the loss by \LossCut\%. FHS and quantile regression have the same average loss, and the advantage of FHS over the normal method is not significant ($t=\TFhEw$). FHS achieves this without demanding more capital: its average VaR of \MeanFh\% is about the same as that of historical simulation (\MeanHs\%). It distributes the capital differently over time.
+
+A different window does not save historical simulation. With 250 days, the overall rate is \WShort\% and that in 2007 to 2009 \WgShort\%; with 1,000 days, \WLong\% and \WgLong\%. A shorter window reacts faster but has more exceedances on average.
+
+\subsection{Interpretation}
+
+The supervisor should not accept an average exceedance rate as sufficient evidence. Three questions are more informative. Are the exceedances clustered? What was the rate in the last crisis? How large were the losses beyond VaR? Historical simulation fails by the first two, the normal method by the third and by its coverage, which is wrong even in calm years. FHS is the best of the four, although the $DQ$ test shows that its exceedances can still be predicted to some extent.
+
+A model that adapts quickly has a cost of its own. The VaR of FHS exceeded 10\% in autumn 2008. A bank that must hold capital in proportion to this number has to reduce its positions in the middle of a crisis, and if many banks do the same, prices fall further. A measure that is good for one institution may be harmful for the system. This conflict between the view of a single bank and that of the system is the subject of the next two weeks.
+
+The analysis is limited to one diversified portfolio and a horizon of one day. A trading portfolio with options changes its composition every day, and its risk cannot be read from a single series of returns.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item Which model would you prefer as a bank, and which as a supervisor? Distinguish the average level of VaR from its changes.
+  \item A bank reports no exceedance in three years at $p=1\%$. Is this good news?
+  \item Expected shortfall describes losses beyond VaR. Which difficulties arise if capital requirements are based on it?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

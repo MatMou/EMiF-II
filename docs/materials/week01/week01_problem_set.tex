@@ -1,0 +1,92 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 1}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 1: Unit Roots and Cointegration}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 1. Show every step of your work. Data problems use the workbook \texttt{week01\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{Moments of a random walk with drift}{Chapter 1}{W1.1}{35 min}
+Let $y_t=\mu+y_{t-1}+u_t$ with given $y_0$, where $u_t$ is white noise with variance $\sigma_u^2$.
+\begin{parts}
+  \item Write $y_{t+h}$ as a function of $y_t$ and the shocks between $t+1$ and $t+h$, and derive the mean and variance of $y_{t+h}$ given $y_t$.
+  \item Derive $\operatorname{Cov}(y_t,y_{t-k}\mid y_0)$ for $0\le k<t$, showing which terms vanish.
+  \item A colleague removes the trend by computing $x_t=y_t-y_0-\mu t$. Show that $\operatorname{Var}(x_t\mid y_0)$ still depends on $t$. Which transformation makes the series stationary?
+  \item Let $\mu=0.5$ and $\sigma_u=2$. Compute the mean and standard deviation of the change $y_{t+h}-y_t$ for $h=1$ and $h=100$, and the correlation between $y_{100}$ and $y_{90}$. Which part of the change dominates at each horizon?
+\end{parts}
+
+\problem{A Dickey--Fuller test by hand}{Chapter 2}{W1.1}{30 min}
+Consider the ten observations
+\begin{center}
+5.0,\quad 5.4,\quad 5.1,\quad 5.9,\quad 6.3,\quad 6.0,\quad 6.6,\quad 6.2,\quad 6.9,\quad 7.1.
+\end{center}
+\begin{parts}
+  \item List the nine pairs $(y_{t-1},\Delta y_t)$ and compute the means of both variables.
+  \item Estimate $c$ and $\vartheta$ in $\Delta y_t=c+\vartheta\,y_{t-1}+u_t$ by OLS.
+  \item Compute the $t$ statistic of $\hat\vartheta$ and test for a unit root at the 5\% level. Use the critical value for $T=25$ in the notes and explain why it favours rejection here.
+  \item What is $\hat\phi$, and which half-life of a shock does it imply? Reconcile this value with your answer to part (c).
+  \item The series rises over the sample. Which change to the regression does this suggest?
+\end{parts}
+
+\problem{Unit-root tests on two interest rates}{Chapter 2}{W1.1}{45 min}
+Sheet \sheet{P3\_adf} contains the yield on long-term US government bonds (\texttt{long}) and the Treasury bill rate (\texttt{short}), in percent per year, for the \SolThreeT\ months from January 1970 to December 2025.
+\begin{parts}
+  \item Plot both rates and, in a second chart, the spread $\texttt{long}-\texttt{short}$. Which deterministic terms should the regressions for the two rates contain?
+  \item For each rate, estimate $\Delta y_t=c+\vartheta\,y_{t-1}+\zeta_1\Delta y_{t-1}+u_t$ with \texttt{LINEST}. Report $\hat\vartheta$, its standard error and $t_\vartheta$, and test at the 5\% level.
+  \item Repeat the test on the first differences. What is the order of integration of the two rates?
+  \item \Cref{tab:lagcheck} gives $t_\vartheta$ for other lag lengths. Does the conclusion depend on $p$?
+\end{parts}
+\begin{table}[H]
+\centering\small
+\caption{ADF statistics $t_\vartheta$ for the two rates in levels, regressions with a constant and $p$ lagged changes, computed from sheet \sheet{P3\_adf}.}\label{tab:lagcheck}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & $p=0$ & $p=2$ & $p=6$ & $p=12$ \\
+\midrule
+\texttt{long} & $\SolThreeLongTZero$ & $\SolThreeLongTTwo$ & $\SolThreeLongTSix$ & $\SolThreeLongTTwelve$ \\
+\texttt{short} & $\SolThreeShortTZero$ & $\SolThreeShortTTwo$ & $\SolThreeShortTSix$ & $\SolThreeShortTTwelve$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\problem{Engle--Granger on the same rates}{Chapters 3 and 4}{W1.3}{45 min}
+Continue with sheet \sheet{P3\_adf}. Week 2 will use the same series.
+\begin{parts}
+  \item Estimate $\texttt{long}_t=a+b\,\texttt{short}_t+e_t$ by OLS. Report $\hat a$, $\hat b$, $R^2$ and the Durbin--Watson statistic. Is the regression spurious?
+  \item Test the residuals with the regression $\Delta\hat e_t=\vartheta\,\hat e_{t-1}+\zeta_1\Delta\hat e_{t-1}+v_t$ and state the critical value you use.
+  \item Impose $b=1$: apply the ADF test with a constant and one lagged change to the spread. Why does the critical value differ from that of part (b)?
+  \item Repeat parts (b) and (c) for January 1990 to December 2025 only. Compare the results and give two possible explanations.
+\end{parts}
+
+\problem{An impressive $R^2$}{Chapter 3}{W1.2}{20 min}
+An analyst regresses the log of the gold price on the log of a macroeconomic index with 50 annual observations. The following output is hypothetical.
+\begin{center}\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Regression & Slope & $t$ statistic & $R^2$ & $DW$ \\
+\midrule
+Levels & 0.94 & 25.2 & 0.93 & 0.21 \\
+First differences & 0.12 & 0.9 & 0.02 & 1.95 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The analyst writes: ``The index explains 93\% of the gold price. The $t$ statistic of 25 leaves no doubt about the relation.''
+\begin{parts}
+  \item Estimate the first autocorrelation of the residuals in the levels regression, and explain what it implies for the $t$ statistic.
+  \item Does the regression in first differences prove that there is no relation?
+  \item Which test would you run next? State its null hypothesis, its critical value and the conclusion each outcome would support.
+\end{parts}
+
+
+\end{document}

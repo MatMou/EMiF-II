@@ -1,0 +1,77 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 3}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 3: Parameter Instability and Structural Breaks}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 3. Show every step of your work. Data problems use the workbook \texttt{week03\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{OLS as an average of regimes}{Chapter 1}{W3.1}{35 min}
+Consider $y_t=\beta_tx_t+\varepsilon_t$ without a constant, where $\beta_t=\beta_{(1)}$ for $t\le T_b$ and $\beta_t=\beta_{(2)}$ afterwards. The errors have mean zero given $x_t$, constant variance $\sigma^2$ and no autocorrelation. Let $S_1=\sum_{t\le T_b}x_t^2$ and $S_2=\sum_{t>T_b}x_t^2$.
+\begin{parts}
+  \item Starting from $\hat\beta=\sum_tx_ty_t/\sum_tx_t^2$, show that $\hat\beta$ is a weighted average of the two regime estimates.
+  \item Derive the bias and the variance of $\hat\beta$ as an estimator of the current value $\beta_{(2)}$. Show that $\hat\beta$ has a lower mean squared error than $\hat\beta_{(2)}$ if and only if $\delta^2<\sigma^2(1/S_1+1/S_2)$, where $\delta=\beta_{(2)}-\beta_{(1)}$.
+  \item Let $S_1=400$, $S_2=150$, $\beta_{(1)}=0.8$, $\beta_{(2)}=1.2$ and $\sigma^2=10$. Compute the expected full-sample estimate and both mean squared errors. Which estimator is better? How large may the break be before this changes?
+  \item The two regimes have the same number of observations. Explain how $S_1$ can nevertheless be much larger than $S_2$ when $x_t$ is a market return.
+\end{parts}
+
+\problem{Chow test and BIC by hand}{Chapters 2, 3 and 4}{W3.2}{35 min}
+A regression with a constant and one regressor ($K=2$) is estimated with $T=150$ observations. The residual sum of squares is $\mathit{RSS}=2250$. For five candidate dates, the sums for two regimes are:
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Candidate date & A & B & C & D & E \\
+\midrule
+$\mathit{RSS}_1+\mathit{RSS}_2$ & 2205 & 2160 & 2118 & 2136 & 2190 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The best division with two breaks has a total residual sum of squares of $1905$.
+\begin{parts}
+  \item A new regulation took effect at date D. Test for a break at this date at the 5\% level. The critical value of $F_{2,146}$ is $3.06$.
+  \item Now suppose that no date is known in advance, and that the five candidates are the only local minima among all admissible dates. Compute $\sup F$, estimate the date and test at 5\%. Explain why the conclusion differs from (a).
+  \item Compute the BIC for zero, one and two breaks. Which number is selected?
+  \item Compare the fall in the residual sum of squares from the first and from the second break. What does this suggest about the path of the coefficients, and which further test would you run?
+\end{parts}
+
+\problem{Rolling betas of two industries}{Chapter 1}{W3.1}{40 min}
+Sheet \sheet{P3\_beta} contains monthly excess returns, in decimals, of the US market (\texttt{mkt\_rf}), of the utilities industry (\texttt{util}) and of the software industry (\texttt{softw}) from January 1990 to October 2026 (real data, Kenneth R. French Data Library).
+\begin{parts}
+  \item Estimate the full-sample beta of each industry with \texttt{SLOPE}. Compute the standard error as \texttt{STEYX(y,x)/SQRT(DEVSQ(x))}.
+  \item Compute 60-month rolling betas and their standard errors. Plot the betas. Report the lowest and the highest value of each series with its date.
+  \item For each industry, compute the share of windows in which the full-sample beta lies outside the interval $\hat\beta_t\pm1.96\,\mathrm{SE}$. Why can this share not be used as a formal test?
+  \item Which of the two betas appears less stable? Give one economic reason why the beta of the software industry could have fallen since 2000.
+\end{parts}
+
+\problem{Sup-$F$ in a data table}{Chapters 2 and 3}{W3.2}{50 min}
+Continue with sheet \sheet{P3\_beta} and the regression of the software return on a constant and the market return.
+\begin{parts}
+  \item Compute $\mathit{RSS}$ for the full sample with \texttt{DEVSQ(y)*(1-RSQ(y,x))}. Explain why this formula is correct.
+  \item For every date that leaves at least 15\% of the \SolFourN\ observations on each side, compute $\mathit{RSS}_1+\mathit{RSS}_2$ and $F(T_b)$ in a new column. Plot the curve.
+  \item Test for a break at an unknown date. Report the estimated date and the beta in both regimes. Would the conclusion change if the critical value for a known date were used?
+  \item Compute the 95\% confidence interval for the date with the formula of Chapter 3. The estimated break changes the regression line by an average squared amount of $\hat\delta'\hat Q\hat\delta=\SolFourSoftwQ$.
+  \item Repeat (b) and (c) for utilities. Compare the shape of the two curves and the reliability of the two dates.
+\end{parts}
+
+\problem{Which window for the cost of equity?}{Chapters 1, 3 and 4}{W3.3}{25 min}
+A consultant must estimate the cost of equity of an energy network company. The estimated beta is $0.70$ (standard error $0.12$) for the first ten years of the sample and $1.30$ ($0.09$) for the last five years. The risk-free rate is 2\% and the equity premium is 5\%. The consultant selected the division after inspecting a plot of rolling betas. Assume that the error variance is constant and that the estimates from the two periods are independent.
+\begin{parts}
+  \item Compute the cost of equity implied by each beta and by the estimate for all fifteen years together. (Use the standard errors to find the weights.)
+  \item Apply the rule of Chapter 1 to decide whether the first ten years should be used. Which quantity in this rule is unknown, and what is the consequence?
+  \item The $t$ statistic for equal betas is compared with $1.96$. Why is this wrong, and what is the correct comparison if beta is the only coefficient that changes?
+  \item The company's lawyer argues that the rolling betas move gradually, so no break exists and the full sample must be used. Assess both parts of this argument, and state what you would recommend and report. (At most 150 words.)
+\end{parts}
+
+
+\end{document}

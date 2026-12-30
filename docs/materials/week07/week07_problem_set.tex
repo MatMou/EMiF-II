@@ -1,0 +1,75 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 7}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 7: Multivariate Volatility I: VECH and BEKK}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 7. Show every step of your work. Data problems use the workbook \texttt{week07\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{The bivariate BEKK, element by element}{Chapters 2 and 3}{W7.2}{45 min}
+Consider the BEKK(1,1) model $H_t=CC'+A'\boldsymbol\varepsilon_{t-1}\boldsymbol\varepsilon_{t-1}'A+B'H_{t-1}B$ for two assets.
+\begin{parts}
+  \item Derive $h_{11,t}$, $h_{12,t}$ and $h_{22,t}$ as functions of the shocks and of the elements of $H_{t-1}$.
+  \item Show that the model is a VECH model. Write out the $3\times3$ matrix $\mathcal A$ and explain which restrictions BEKK imposes on it.
+  \item Under which condition does $h_{22,t}$ follow a univariate GARCH(1,1) model? Show that the diagonal BEKK model implies $a_{12,\text{cov}}^2=a_{1}a_{2}$, where $a_1,a_2$ and $a_{12,\text{cov}}$ are the coefficients of $\varepsilon_{1,t-1}^2$, $\varepsilon_{2,t-1}^2$ and $\varepsilon_{1,t-1}\varepsilon_{2,t-1}$ in the three equations.
+  \item Prove that $H_t$ is positive definite if $C$ has full rank and $H_{t-1}$ is positive semi-definite.
+\end{parts}
+
+\problem{One BEKK update}{Chapters 1 and 3}{W7.2}{35 min}
+A BEKK model for daily returns in percent has
+\begin{equation*}
+  CC'=\begin{pmatrix}0.04&0.01\\0.01&0.06\end{pmatrix}, \quad A=\begin{pmatrix}0.25&0.15\\0.05&0.20\end{pmatrix}, \quad B=\begin{pmatrix}0.96&-0.02\\0&0.95\end{pmatrix}, \quad H_{t-1}=\begin{pmatrix}2&1\\1&1.5\end{pmatrix} .
+\end{equation*}
+Yesterday's shocks were $\boldsymbol\varepsilon_{t-1}=(-3,\ 1)'$.
+\begin{parts}
+  \item Compute $H_t$. Verify that it is positive definite.
+  \item Compute the correlation before and after the update, and the variance of a portfolio with equal weights.
+  \item Compute $h_{22,t}$ for the shocks $(-3,\ -1)'$. Explain the difference.
+  \item Which elements of $A$ and $B$ describe spillovers from asset 1 to asset 2? Interpret their signs together.
+\end{parts}
+
+\problem{EWMA covariance and portfolio risk}{Chapter 1}{W7.1}{50 min}
+Sheet \sheet{P3\_cov} contains daily returns, in decimals, of the US banking (\texttt{banks}) and utilities (\texttt{util}) industries from January 2015 to October 2026 (real data, Kenneth R. French Data Library). Assume a mean of zero.
+\begin{parts}
+  \item Compute the EWMA forecasts of $h_{11}$, $h_{12}$ and $h_{22}$ for each day with $\lambda=0.94$. Start with the averages of the first 60 days and use the forecasts from day 61 on.
+  \item Compute the annualised volatility of a portfolio with 50\% in each industry and the correlation. Report the highest volatility and the range of the correlation. Plot both.
+  \item Compute the share of portfolio risk that is due to banks for the forecasts for 1 November 2017, 31 March 2020 and 30 October 2026.
+  \item On how many days does the portfolio return fall below $-1.645\,\sigma_{p,t}$? Compare with a constant volatility estimated from the full sample.
+  \item Now use $\lambda=0.90$ for the variances and $0.97$ for the covariance. On how many days is the implied correlation larger than one in absolute value? What follows for the portfolio?
+\end{parts}
+
+\problem{News impact from estimated BEKK models}{Chapters 3 and 4}{W7.3}{40 min}
+Sheet \sheet{P4\_news} contains BEKK estimates for banks (asset 1) paired with insurance, construction and oil (asset 2), based on real daily returns in percent from 1991 to 2026, with robust standard errors.
+\begin{parts}
+  \item Compute the $t$ statistics of $a_{12}$ and $b_{12}$ for the three pairs.
+  \item The contribution of yesterday's shocks to the variance of asset 2 is $\eta_2^2=(a_{12}\varepsilon_1+a_{22}\varepsilon_2)^2$. Compute it for $(\varepsilon_1,\varepsilon_2)=(-5,0)$, $(0,-3)$, $(-5,-3)$ and $(-5,3)$.
+  \item Plot $\eta_2^2$ for bank shocks between $-8\%$ and $8\%$, once with $\varepsilon_2=0$ and once with $\varepsilon_2=-3$. Describe the two plots.
+  \item A colleague concludes from $a_{12}^2=0.0076$ for construction that banks have no practical effect. Comment.
+\end{parts}
+
+\problem{Spillover or common shock?}{Chapter 4}{W7.3}{25 min}
+A consultant's report on oil companies and banks contains the following summary.
+\begin{quote}
+\small We estimated a BEKK(1,1) model with daily returns from January 2007 to December 2009. The likelihood ratio test of the full against the diagonal model is 21.4 with four restrictions ($p<0.001$). The estimate of $a_{12}$ (oil to banks) is 0.11 with a $t$ statistic of 2.6 based on the usual standard errors. We conclude that volatility in the oil market caused the volatility of banks during the financial crisis. Banks should therefore hold more capital when oil prices are volatile.
+\end{quote}
+The results are invented for this exercise.
+\begin{parts}
+  \item Name two statistical weaknesses of the evidence.
+  \item Give an explanation of the result that does not involve any transmission from oil to banks. Use the common factor model of the notes.
+  \item Describe two additional analyses that would help to distinguish the explanations, and state which result would support the consultant.
+  \item Does the recommendation follow from the conclusion? (At most 80 words.)
+\end{parts}
+
+
+\end{document}

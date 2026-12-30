@@ -1,0 +1,75 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 2}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 2: Vector Error-Correction Models}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 2. Show every step of your work. Data problems use the workbook \texttt{week02\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{The VECM of a VAR(3)}{Chapter 1}{W2.1}{40 min}
+Let $\mathbf y_t=\mathbf c+A_1\mathbf y_{t-1}+A_2\mathbf y_{t-2}+A_3\mathbf y_{t-3}+\mathbf u_t$, where $\mathbf y_t$ has $K$ elements.
+\begin{parts}
+  \item Derive the error-correction form $\Delta\mathbf y_t=\mathbf c+\Pi\mathbf y_{t-1}+\Gamma_1\Delta\mathbf y_{t-1}+\Gamma_2\Delta\mathbf y_{t-2}+\mathbf u_t$ and express $\Pi$, $\Gamma_1$ and $\Gamma_2$ in terms of $A_1$, $A_2$ and $A_3$.
+  \item Invert the result: express $A_1$, $A_2$ and $A_3$ in terms of $\Pi$, $\Gamma_1$ and $\Gamma_2$.
+  \item A colleague estimates a VAR(2) in first differences. Which restriction does this impose, and when is it correct?
+  \item For a VAR(1), consider
+  \begin{equation*}
+    \text{(i)}\quad A_1=\begin{pmatrix}0.90&0.10\\0.10&0.80\end{pmatrix}, \qquad \text{(ii)}\quad A_1=\begin{pmatrix}0.96&0.08\\0.02&0.96\end{pmatrix}.
+  \end{equation*}
+  Find the rank of $\Pi$ in each case. For the case with $m=1$, find $\mathbf b$ (first element equal to one), $\boldsymbol\gamma$ and $\rho$.
+\end{parts}
+
+\problem{Adjustment and rank by hand}{Chapters 2, 3 and 4}{W2.2}{35 min}
+A system of two variables with one lag has $\boldsymbol\gamma=(-0.06,\,0.02)'$ and $\mathbf b=(1,\,-1.5)'$.
+\begin{parts}
+  \item Compute $\rho$ and the half-life of a deviation. Which share of the correction comes from each variable?
+  \item Compute $\Phi_1$ and $\Phi_\infty$. Verify that $\mathbf b'\Phi_\infty=\mathbf 0'$ and explain the last column of $\Phi_\infty$ in words.
+  \item A Johansen test on these variables with $T=240$ and the constant inside the relation gives $\hat r_1^2=0.110$ and $\hat r_2^2=0.015$. Compute the trace and the maximum statistics and determine the rank at the 5\% level.
+  \item Would the conclusion about the rank change if the constant were placed outside the relation? Which specification would you choose for two exchange rates?
+\end{parts}
+
+\problem{Error correction in Excel}{Chapters 1 and 2}{W2.3}{50 min}
+Sheet \sheet{P3\_ecm} contains the long-term government bond yield (\texttt{long}) and the Treasury bill rate (\texttt{short}) from January 1970 to December 2025, the series of Problems 3 and 4 of Week 1. There you found that the spread $s_t=\texttt{long}_t-\texttt{short}_t$ is stationary.
+\begin{parts}
+  \item With \texttt{LINEST}, estimate the two equations
+  \begin{align*}
+    \Delta\texttt{long}_t&=\gamma_1s_{t-1}+g_{11}\Delta\texttt{long}_{t-1}+g_{12}\Delta\texttt{short}_{t-1}+c_1+u_{1t},\\
+    \Delta\texttt{short}_t&=\gamma_2s_{t-1}+g_{21}\Delta\texttt{long}_{t-1}+g_{22}\Delta\texttt{short}_{t-1}+c_2+u_{2t}.
+  \end{align*}
+  Report the coefficients, the $t$ statistics of $\hat\gamma_1$ and $\hat\gamma_2$ and both $R^2$.
+  \item Do the signs restore the long-run relation? Which rate does more of the adjusting?
+  \item Compute $\hat\rho$ and the approximate half-life. Why is it only approximate?
+  \item Is either rate weakly exogenous? Name one reason to distrust the $t$ statistics that \texttt{LINEST} provides.
+\end{parts}
+
+\problem{Forecasting the spread}{Chapter 4}{W2.3}{40 min}
+Continue with sheet \sheet{P3\_ecm}. If the spread is stationary, its current value should help to forecast it. Use the data up to December 2005 for estimation and the rest for evaluation.
+\begin{parts}
+  \item Estimate $s_{t+12}=\alpha+\beta s_t+v_{t+12}$ with observations for which $t+12$ is December 2005 or earlier. Which long-run spread does the estimate imply?
+  \item For every month $t$ from December 2005 to December 2024, forecast $s_{t+12}$ in three ways: with the regression, with no change ($\hat s_{t+12}=s_t$), and with the average spread up to December 2005. Compute the root mean squared error (RMSE) of each forecast.
+  \item Plot the regression forecast and the outcome. In which period is the forecast worst?
+  \item Do the results contradict the finding that the spread is stationary?
+\end{parts}
+
+\problem{A pairs-trading proposal}{Chapters 2 and 3}{W2.3}{25 min}
+A trader examines all pairs among 50 stocks with two years of daily log prices. For the pair with the strongest result, the trader reports (hypothetical output): ``The Johansen test rejects $m=0$ at the 1\% level. The VECM gives $\hat{\boldsymbol\gamma}=(-0.02,\,0.01)'$ with $\hat{\mathbf b}=(1,-1)'$. We buy the cheap stock and sell the expensive one whenever the deviation exceeds 2\%. Since the prices are cointegrated, the strategy cannot lose in the long run.''
+\begin{parts}
+  \item How many pairs were tested? How many rejections at the 5\% level would you expect if no pair were cointegrated?
+  \item Compute the half-life implied by the estimates. What does it mean for the strategy?
+  \item Evaluate the last sentence of the report.
+  \item Which evidence would you ask for before approving the strategy?
+\end{parts}
+
+
+\end{document}

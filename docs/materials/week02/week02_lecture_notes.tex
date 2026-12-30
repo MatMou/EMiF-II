@@ -1,0 +1,489 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\yv}{\mathbf y}
+\newcommand{\uv}{\mathbf u}
+\newcommand{\bv}{\mathbf b}
+\newcommand{\gv}{\boldsymbol\gamma}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 2}{Lecture notes}
+
+\title{\textbf{Week 2: Vector Error-Correction Models}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W2.\arabic*,leftmargin=3.2em]
+  \item Derive the error-correction form of a VAR and interpret each of its terms (Bloom: Analyse; serves CLO1).
+  \item Determine the number of cointegrating relations with the Johansen test (Bloom: Apply; serves CLO1).
+  \item Evaluate which variables restore the long-run relation, and how fast (Bloom: Evaluate; serves CLO1, CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+Week 1 defined $I(1)$ series and cointegration, and tested whether a long-run relation exists. This week models how the variables return to it. From Empirical Methods in Finance I (EMiF I), Week 10, we use the vector autoregression (VAR): its matrix form, its estimation by OLS equation by equation, and its impulse responses.
+
+\paragraph{Notation.}
+Vectors and matrices with $K$ rows describe the $K$ variables of a system. \Cref{tab:notation} lists the symbols introduced this week.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 2.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Dimension \\
+\midrule
+$\yv_t$, $\uv_t$, $\Sigma$ & Vector of variables; vector of shocks; covariance matrix of the shocks & $K$; $K$; $K\times K$ \\
+$A_j$, $p$ & VAR coefficient matrices; VAR order & $K\times K$; integer \\
+$\Pi$ & Long-run matrix & $K\times K$ \\
+$\Gamma_j$ & Short-run matrices, $j=1,\dots,p-1$ & $K\times K$ \\
+$m$ & Number of cointegrating relations, the rank of $\Pi$ & integer, $0$ to $K$ \\
+$\bv$ & Cointegrating vector (Week 1) & $K\times1$ if $m=1$ \\
+$\gv$ & Adjustment coefficients & $K\times1$ if $m=1$ \\
+$e_t$ & Deviation from the long-run relation & scalar if $m=1$ \\
+$\rho$ & Persistence of the deviation, $1+\bv'\gv$ when $p=1$ & scalar \\
+$\hat r_i^2$ & Squared canonical correlation & between 0 and 1 \\
+$\Phi_h$ & Response of $\yv_{t+h}$ to $\uv_t$ & $K\times K$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{From VAR to VECM}\label{sec:vecm}
+
+This chapter rewrites a VAR in levels so that its short-run and long-run parts are separated. The result shows that a VAR in differences omits a variable when the series are cointegrated.
+
+\subsection{Two variables, one lag}
+
+Consider a VAR(1) without constant,
+\begin{equation}\label{eq:var-one}
+  \yv_t=A_1\yv_{t-1}+\uv_t .
+\end{equation}
+Subtracting $\yv_{t-1}$ from both sides gives
+\begin{equation}\label{eq:vecm-one}
+  \Delta\yv_t=(A_1-I)\,\yv_{t-1}+\uv_t=\Pi\,\yv_{t-1}+\uv_t, \qquad \Pi=A_1-I .
+\end{equation}
+This is the Dickey--Fuller step of Week 1 applied to a vector: there, $\vartheta=\phi-1$; here, $\Pi=A_1-I$. In the scalar case one asks whether $\vartheta$ is zero. For a matrix, the corresponding question concerns its \emph{rank}, the number of linearly independent rows.
+
+Suppose that both series are $I(1)$. The left side of \eqref{eq:vecm-one} is then stationary, and so is $\uv_t$. Hence $\Pi\,\yv_{t-1}$ must be stationary too, although $\yv_{t-1}$ is not. This is possible in only two ways. Either $\Pi=0$, or each row of $\Pi$ forms a stationary combination of the variables, that is, a cointegrating relation.
+
+\subsection{The general case}
+
+\begin{definition}[Vector error-correction model]\label{def:vecm}
+The vector error-correction model (VECM) of a VAR($p$) is
+\begin{equation}\label{eq:vecm}
+  \Delta\yv_t=\mathbf c+\Pi\,\yv_{t-1}+\sum_{j=1}^{p-1}\Gamma_j\,\Delta\yv_{t-j}+\uv_t .
+\end{equation}
+\end{definition}
+
+\begin{assumption}\label{ass:shocks}
+The shocks $\uv_t$ have mean zero, constant covariance matrix $\Sigma$, and are uncorrelated over time. Each variable is $I(0)$ or $I(1)$.
+\end{assumption}
+
+We derive \eqref{eq:vecm} for $p=2$. Start from $\yv_t=\mathbf c+A_1\yv_{t-1}+A_2\yv_{t-2}+\uv_t$. Subtract $\yv_{t-1}$ from both sides, then add and subtract $A_2\yv_{t-1}$ on the right:
+\begin{align}
+  \Delta\yv_t &= \mathbf c+(A_1-I)\,\yv_{t-1}+A_2\yv_{t-1}-A_2\yv_{t-1}+A_2\yv_{t-2}+\uv_t \notag\\
+  &= \mathbf c+\underbrace{(A_1+A_2-I)}_{\Pi}\,\yv_{t-1}\underbrace{-A_2}_{\Gamma_1}\,\Delta\yv_{t-1}+\uv_t . \label{eq:vecm-two}
+\end{align}
+Repeating this step for each additional lag gives the general result.
+
+\begin{keyresult}[Key result 1.1: VAR and VECM]
+\begin{equation}\label{eq:pi-gamma}
+  \Pi=\sum_{j=1}^{p}A_j-I, \qquad \Gamma_j=-\sum_{i=j+1}^{p}A_i, \quad j=1,\dots,p-1 .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The VECM contains the same information as the VAR; no restriction has been imposed. It separates two effects. The matrices $\Gamma_j$ describe how changes respond to recent changes. The matrix $\Pi$ describes how changes respond to the \emph{level} of the variables, and it is the only place where levels enter. A VAR with $p$ lags in levels has $p-1$ lagged changes in its VECM.
+
+\subsection{Three cases}
+
+The rank $m$ of $\Pi$ determines the long-run behaviour of the system.
+
+If $m=0$, then $\Pi=0$. The levels play no role, no long-run relation exists, and a VAR in first differences is the correct model.
+
+If $m=K$, the matrix $\Pi$ is invertible. Then $\yv_{t-1}=\Pi^{-1}(\Pi\,\yv_{t-1})$ is a combination of stationary terms, so all variables are $I(0)$ and a VAR in levels is appropriate.
+
+If $0<m<K$, there are $m$ cointegrating relations. The variables are $I(1)$, but $m$ combinations of them are $I(0)$. In this case a VAR in differences leaves out the relevant regressor $\Pi\,\yv_{t-1}$. Its coefficients suffer from omitted-variable bias (EMiF I, Week 3), and its forecasts ignore that the variables cannot drift apart.
+
+For two $I(1)$ variables the only cointegrated case is $m=1$, in agreement with the uniqueness result of Week 1.
+
+\begin{illustration}
+Let
+\begin{equation*}
+  A_1=\begin{pmatrix}1.10&0.10\\0.15&1.25\end{pmatrix}, \qquad A_2=\begin{pmatrix}-0.20&0\\-0.10&-0.30\end{pmatrix}.
+\end{equation*}
+By \eqref{eq:pi-gamma},
+\begin{equation*}
+  \Pi=A_1+A_2-I=\begin{pmatrix}-0.10&0.10\\0.05&-0.05\end{pmatrix}, \qquad \Gamma_1=-A_2=\begin{pmatrix}0.20&0\\0.10&0.30\end{pmatrix}.
+\end{equation*}
+The second row of $\Pi$ is $-0.5$ times the first, so $m=1$. Both rows are multiples of $(1,-1)$: the level enters only through the difference $y_{1,t-1}-y_{2,t-1}$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) A VAR(4) in levels is written as a VECM. How many matrices $\Gamma_j$ does it contain? (b) What is lost when a VAR in first differences is estimated although $m=1$?
+\end{checkpoint}
+
+% =====================================================================
+\section{Adjustment to the long run}\label{sec:adjust}
+
+Chapter 1 showed that under cointegration $\Pi$ has reduced rank. This chapter factorises $\Pi$ into the long-run relation and the reaction to it, and derives the speed at which a deviation disappears. We take $m=1$, the case of one relation.
+
+\subsection{Factorisation}
+
+If $\Pi$ has rank one, all its rows are multiples of one row vector $\bv'$. Collecting the multiples in a column vector $\gv$ gives
+\begin{equation}\label{eq:factor}
+  \Pi=\gv\,\bv', \qquad \Pi\,\yv_{t-1}=\gv\,(\bv'\yv_{t-1})=\gv\,e_{t-1} .
+\end{equation}
+The scalar $e_{t-1}=\bv'\yv_{t-1}$ is the deviation from the long-run relation in the previous period. For two variables with $\bv=(1,-b)'$ the system reads
+\begin{align}
+  \Delta y_{1t} &= \gamma_1\,(y_{1,t-1}-b\,y_{2,t-1})+\text{lagged changes}+u_{1t}, \label{eq:ecm-1}\\
+  \Delta y_{2t} &= \gamma_2\,(y_{1,t-1}-b\,y_{2,t-1})+\text{lagged changes}+u_{2t}. \label{eq:ecm-2}
+\end{align}
+The vector $\bv$ defines the relation, and each element of $\gv$ measures how one variable reacts to a deviation from it. If $y_1$ is too high ($e_{t-1}>0$), the gap closes when $y_1$ falls ($\gamma_1<0$), when $y_2$ rises ($\gamma_2>0$ if $b>0$), or both. The product $\gv\bv'$ is unchanged if $\bv$ is multiplied by a constant and $\gv$ divided by it, which is why one element of $\bv$ is normalised to one.
+
+\subsection{Dynamics of the deviation}
+
+Let $p=1$, so that $\Delta\yv_t=\gv e_{t-1}+\uv_t$. Multiplying by $\bv'$ and using $\bv'\Delta\yv_t=e_t-e_{t-1}$ gives
+\begin{align}
+  e_t-e_{t-1} &= \bv'\gv\,e_{t-1}+\bv'\uv_t, \notag\\
+  e_t &= (1+\bv'\gv)\,e_{t-1}+\bv'\uv_t=\rho\,e_{t-1}+\bv'\uv_t . \label{eq:e-ar}
+\end{align}
+The deviation follows an AR(1) with coefficient $\rho=1+\bv'\gv$. It is stationary if $|\rho|<1$. With $0<\rho<1$ and no further shocks, the deviation after $h$ periods is $\rho^h$ times its initial size. Setting $\rho^{h}=\tfrac12$ and taking logarithms gives the half-life.
+
+\begin{keyresult}[Key result 2.1: persistence and half-life of a deviation ($p=1$)]
+\begin{equation}\label{eq:half}
+  \rho=1+\bv'\gv=1+\gamma_1-b\,\gamma_2, \qquad h_{1/2}=\frac{\ln 0.5}{\ln\rho} \quad (0<\rho<1).
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Only the combination $\bv'\gv$ matters for the speed. It is the sum of the contributions of all variables, so a slow reaction of one variable can be offset by a fast reaction of another. When $\bv'\gv$ approaches zero, $\rho$ approaches one and the half-life goes to infinity. In a model with lagged changes ($p>1$), \eqref{eq:e-ar} holds only approximately, because $\Gamma_j$ also affects the path. The half-life is then read from the impulse responses of Chapter 4.
+
+Equation \eqref{eq:e-ar} also proves an important property. If $\gv=\mathbf 0$, then $\rho=1$ and $e_t$ is a random walk, which contradicts cointegration. Hence, if the variables are cointegrated, \emph{at least one} of them must adjust. This result is part of the representation theorem of \citet{engle1987}: cointegration implies an error-correction model, and an error-correction model implies cointegration.
+
+\subsection{Who adjusts?}
+
+A variable with $\gamma_i=0$ does not react to the deviation. It is called \emph{weakly exogenous} for the long-run relation: it follows its own course, and the other variables adapt to it. \Cref{fig:adjust} shows three systems with the same half-life. In the first, only $y_1$ adjusts and returns to the level of $y_2$. In the second, only $y_2$ adjusts, and the initial gap is closed at the level of $y_1$. In the third, they meet in between. The relation is restored at the same speed in all three, but the final level is different.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/theory_adjust.pdf}
+\caption{Paths of two cointegrated variables without shocks, from an initial deviation of one. Model \eqref{eq:ecm-1}--\eqref{eq:ecm-2} with $b=1$ and no lagged changes; in all three panels $\rho=0.85$.}\label{fig:adjust}
+\end{figure}
+
+If $\bv$ is known or has been estimated, the adjustment coefficients follow from OLS, equation by equation, because $e_{t-1}$ and the lagged changes are all stationary. Their $t$ statistics have the usual normal distribution in large samples. The first-stage estimation of $\bv$ does not disturb this result, since $\hat\bv$ converges much faster than $\hat\gv$ (superconsistency, Week 1). When the volatility of the shocks changes over time, robust standard errors should be used.
+
+\subsection{More than one relation}
+
+With $K>2$ variables there can be several relations. The factorisation \eqref{eq:factor} then uses matrices: $\Pi=\gv\,\bv'$ with $\gv$ and $\bv$ of dimension $K\times m$. Each column of $\bv$ is one long-run relation, and element $(i,k)$ of $\gv$ is the reaction of variable $i$ to a deviation from relation $k$. The number of common stochastic trends is $K-m$. For example, let three interest rates with maturities of one, five and ten years share a single trend. Then $K=3$, $K-m=1$ and $m=2$, and two spreads describe the long run:
+\begin{equation}\label{eq:three}
+  \bv'=\begin{pmatrix}1&-1&0\\0&1&-1\end{pmatrix}, \qquad
+  \bv'\yv_t=\begin{pmatrix}y_{1t}-y_{2t}\\y_{2t}-y_{3t}\end{pmatrix}.
+\end{equation}
+The spread between the first and the third rate is the sum of the two and adds no new relation. This shows a complication. For any invertible $m\times m$ matrix $M$,
+\begin{equation}\label{eq:rotate}
+  \Pi=\gv\,\bv'=(\gv M^{-1})(M\bv') ,
+\end{equation}
+so the data determine the \emph{space} of long-run relations but not the individual columns. Economic theory must select them, here for instance by stating that spreads are the relevant combinations. With $m=1$, the matrix $M$ is a number and the choice reduces to the normalisation above. The rest of this week uses $m=1$.
+
+\begin{illustration}
+Let $\gv=(-0.10,\,0.05)'$ and $\bv=(1,-1)'$. Then $\bv'\gv=-0.10-0.05=-0.15$ and $\rho=0.85$. The half-life is $\ln0.5/\ln0.85=4.3$ periods. From a deviation of $2$, the next period brings $\Delta y_1=-0.20$ and $\Delta y_2=+0.10$, so that the deviation becomes $1.70=0.85\times2$. Two thirds of the correction come from $y_1$ and one third from $y_2$. \Cref{fig:system} shows a simulated path of this system: both variables wander, but the distance between them does not.
+\end{illustration}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_system.pdf}
+\caption{One simulated path of the system with $\gv=(-0.10,0.05)'$, $\bv=(1,-1)'$ and independent standard normal shocks. Left: the two variables. Right: the deviation. Simulated data.}\label{fig:system}
+\end{figure}
+
+\begin{checkpoint}
+(a) With $\bv=(1,-1)'$, do the coefficients $\gv=(0.02,\,0.10)'$ bring the system back to the long-run relation? (b) An estimate gives $\gamma_2=0$. Which of the two variables determines the level at which they meet?
+\end{checkpoint}
+
+% =====================================================================
+\section{The Johansen test}\label{sec:johansen}
+
+The Engle--Granger procedure of Week 1 treats one variable as dependent and finds at most one relation. \citet{johansen1991} estimates the whole system and tests for its rank. This chapter derives the test for one variable, where it reduces to a familiar statistic, and then extends it.
+
+\subsection{One variable}
+
+For a single variable and no lagged changes, the model is $\Delta y_t=\vartheta\,y_{t-1}+u_t$. The question is whether $y_{t-1}$ helps to explain $\Delta y_t$. If the shocks are normal, the maximised log-likelihood depends only on the residual variance: apart from a constant, $\ell=-\tfrac T2\ln\hat\sigma^2$. Under $H_0:\vartheta=0$ the variance estimate is $\hat\sigma_0^2=\tfrac1T\sum(\Delta y_t)^2$, and without the restriction it is $\hat\sigma_1^2=(1-\hat r^2)\,\hat\sigma_0^2$, where $\hat r^2$ is the $R^2$ (without a constant) of the regression. The likelihood-ratio statistic is
+\begin{equation}\label{eq:lr-one}
+  LR=2(\ell_1-\ell_0)=-T\ln\frac{\hat\sigma_1^2}{\hat\sigma_0^2}=-T\ln(1-\hat r^2) .
+\end{equation}
+For small $\hat r^2$ this is close to $T\hat r^2$, which is close to the square of the Dickey--Fuller $t$ statistic. The Johansen test generalises this idea: it measures how strongly the lagged levels are correlated with the current changes.
+
+\subsection{Several variables}
+
+With $K$ variables, there are many combinations of levels and many combinations of changes. The method looks for the pair of combinations with the highest correlation, then for a second pair uncorrelated with the first, and so on. It has three steps.
+
+First, remove the short-run dynamics. Regress $\Delta\yv_t$ on the lagged changes and keep the residuals $R_{0t}$. Regress $\yv_{t-1}$ on the same variables and keep the residuals $R_{1t}$. The model becomes $R_{0t}=\Pi R_{1t}+\text{error}$.
+
+Second, compute the moment matrices
+\begin{equation}\label{eq:moments}
+  S_{ij}=\frac1T\sum_{t=1}^{T}R_{it}R_{jt}', \qquad i,j\in\{0,1\}.
+\end{equation}
+
+Third, find the eigenvalues of
+\begin{equation}\label{eq:eig}
+  S_{11}^{-1}S_{10}\,S_{00}^{-1}S_{01} .
+\end{equation}
+They are the squared \emph{canonical correlations} between changes and levels, $\hat r_1^2\ge\hat r_2^2\ge\dots\ge\hat r_K^2$, all between zero and one. The first eigenvector is the estimate of $\bv$: it is the combination of levels that is most strongly correlated with the changes. For $K=1$ and no lagged changes, \eqref{eq:eig} is the scalar $S_{10}^2/(S_{11}S_{00})$, which is the $\hat r^2$ of \eqref{eq:lr-one}.
+
+\paragraph{Why eigenvalues?}
+The link with the likelihood can be derived for $m=1$. Suppose that $\bv$ were known. Then $R_{0t}=\gv\,(\bv'R_{1t})+\text{error}$ is a regression on one variable, and OLS gives
+\begin{equation}\label{eq:gamma-b}
+  \hat\gv(\bv)=\frac{S_{01}\bv}{\bv'S_{11}\bv}, \qquad
+  \hat\Sigma(\bv)=S_{00}-\frac{S_{01}\bv\,\bv'S_{10}}{\bv'S_{11}\bv} .
+\end{equation}
+As in the one-variable case, the maximised log-likelihood depends only on the residual covariance matrix: apart from a constant, $\ell(\bv)=-\tfrac T2\ln|\hat\Sigma(\bv)|$. The rule $|S-xx'|=|S|\,(1-x'S^{-1}x)$ for determinants, applied with $x=S_{01}\bv/\sqrt{\bv'S_{11}\bv}$, gives
+\begin{equation}\label{eq:det}
+  |\hat\Sigma(\bv)|=|S_{00}|\,\big(1-\hat r^2(\bv)\big), \qquad
+  \hat r^2(\bv)=\frac{\bv'S_{10}S_{00}^{-1}S_{01}\bv}{\bv'S_{11}\bv} .
+\end{equation}
+The likelihood is highest for the vector $\bv$ that maximises the ratio $\hat r^2(\bv)$. Setting its derivative with respect to $\bv$ to zero gives $S_{10}S_{00}^{-1}S_{01}\bv=\hat r^2\,S_{11}\bv$, which is the eigenvalue problem \eqref{eq:eig}. The maximum of the ratio is the largest eigenvalue, and its eigenvector is the maximum likelihood estimate of $\bv$. Comparing the likelihood with that of $\Pi=0$, for which $|\hat\Sigma|=|S_{00}|$, gives $-T\ln(1-\hat r_1^2)$, in direct analogy to \eqref{eq:lr-one}.
+
+\paragraph{What the eigenvalues show.}
+A stationary combination of levels predicts changes, because it returns to its mean. A combination that is $I(1)$ cannot be correlated with a stationary change in a large sample. If there are $m$ cointegrating relations, the first $m$ squared correlations are therefore positive in the limit and the remaining $K-m$ are zero.
+
+\begin{keyresult}[Key result 3.1: Johansen statistics]
+\begin{align}
+  \text{trace}(m) &= -T\sum_{i=m+1}^{K}\ln(1-\hat r_i^2), & &H_0:\text{ at most } m \text{ relations},\ H_1:\text{ more than } m, \label{eq:trace}\\
+  \text{max}(m) &= -T\ln(1-\hat r_{m+1}^2), & &H_0:\text{ at most } m \text{ relations},\ H_1:\ m+1 . \label{eq:max}
+\end{align}
+Reject $H_0$ if the statistic is \emph{above} the critical value.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Each term $-T\ln(1-\hat r_i^2)$ is the one-variable statistic \eqref{eq:lr-one} for one canonical correlation. The trace adds up the terms that should be zero under $H_0$. If they are small, their sum is small. A large sum shows that at least one more relation exists.
+
+\subsection{Sequential testing and critical values}
+
+The rank is found by testing upwards. Start with $m=0$. If it is not rejected, conclude that there is no cointegration. If it is rejected, test $m=1$, and so on. The estimated rank is the first $m$ that is not rejected. If every $m<K$ is rejected, all variables appear to be stationary, which contradicts the starting assumption that they are $I(1)$ and calls for a new look at the unit-root tests.
+
+As in Week 1, the distributions are not standard, and they depend on the deterministic terms. Two specifications cover most financial applications. In the first, the constant belongs to the long-run relation,
+\begin{equation}\label{eq:rc}
+  \Delta\yv_t=\gv\,(\bv'\yv_{t-1}-a)+\sum_{j=1}^{p-1}\Gamma_j\Delta\yv_{t-j}+\uv_t .
+\end{equation}
+On average $\E[e_t]=\E[\bv'\yv_t-a]=0$, and the variables have no linear trend. This suits interest rates and exchange rates. In the second, the constant $\mathbf c$ stands outside the relation as in \eqref{eq:vecm}. The variables may then grow, like prices or dividends. \Cref{tab:crit} gives the critical values for both.
+
+\begin{table}[H]
+\centering\small
+\caption{Critical values of the Johansen statistics at the 5\% level. $K-m$ is the number of common stochastic trends under $H_0$. ``Inside'' refers to \eqref{eq:rc}, ``outside'' to \eqref{eq:vecm}. Source: \citet{mackinnon1999}; the values were reproduced by simulation with $T=1000$.}\label{tab:crit}
+\input{tables/theory_crit.tex}
+\end{table}
+
+\subsection{How reliable is the estimated rank?}
+
+\Cref{tab:rank} shows how often the trace test finds the true rank of one. The decisive quantity is the persistence $\rho$ of the deviation relative to the length of the sample. With $\rho=0.95$ and $T=100$, the test finds the relation in only \RankLow\ of samples and reports $m=0$ in \RankLowZero. With $T=800$ it finds it in \RankHigh. Slow adjustment is easily mistaken for no adjustment. When the test has enough power, it still selects $m=2$ in about \RankTwo\ of samples; this is the size of the second test and does not disappear in longer samples.
+
+\begin{table}[H]
+\centering\small
+\caption{Rank selected by the trace test when the true rank is $m=1$: share of simulated samples, by sample size and persistence of the deviation. Two variables, $\bv=(1,-1)'$, constant inside the relation, 5\% level, 10,000 samples per cell; shares may not add up to 100\% because of rounding. Simulated data.}\label{tab:rank}
+\input{tables/theory_rank.tex}
+\end{table}
+
+\begin{illustration}
+A system with $K=2$, $T=200$ and the constant inside the relation gives $\hat r_1^2=0.10$ and $\hat r_2^2=0.02$. The two terms are $-200\ln(0.90)=21.07$ and $-200\ln(0.98)=4.04$. Hence $\text{trace}(0)=25.11>20.26$, and $m=0$ is rejected. Next, $\text{trace}(1)=4.04<9.16$, and $m=1$ is not rejected. The estimated rank is one. The maximum statistics lead to the same conclusion: $21.07>15.89$ and $4.04<9.16$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) The Dickey--Fuller test rejects for low values and the Johansen test for high values. Use \eqref{eq:lr-one} to explain why. (b) A test on two series rejects both $m=0$ and $m=1$. Why does this contradict the premise that both are $I(1)$?
+\end{checkpoint}
+
+% =====================================================================
+\section{Using a VECM}\label{sec:using}
+
+This chapter collects the choices needed to estimate a VECM and shows how to obtain impulse responses and forecasts from it. The main result is that shocks in a cointegrated system have permanent effects on the variables but temporary effects on the relation between them.
+
+\subsection{Specification}
+
+A VECM is specified in four steps. First, test the order of integration of each variable (Week 1). Second, choose the order $p$ of the VAR in \emph{levels} with an information criterion; the VECM then has $p-1$ lagged changes. The Bayesian criterion (BIC) penalises parameters more strongly than Akaike's (AIC) and selects fewer lags. Third, decide where the constant belongs and find the rank with the Johansen test. Fourth, estimate the VECM for the chosen rank, and check that the residuals are not autocorrelated and that the conclusions hold for other choices of $p$.
+
+\subsection{Testing the long-run coefficients}
+
+Once the rank is fixed, hypotheses about $\bv$ concern stationary quantities, and the usual distributions apply. A common question is whether the coefficient $b$ equals a value suggested by theory, for example one. Estimate the model twice, with $\bv$ free and with the restriction imposed, and denote the largest squared correlations by $\hat r_1^2$ and $\tilde r_1^2$. By \eqref{eq:det}, the likelihood-ratio statistic is
+\begin{equation}\label{eq:lr-b}
+  LR=T\ln\frac{1-\tilde r_1^2}{1-\hat r_1^2}\ \xrightarrow{d}\ \chi^2_{q} ,
+\end{equation}
+where $q$ is the number of restrictions on $\bv$. The restricted correlation can never be larger than the free one, so $LR\ge0$. A large value shows that the restriction reduces the correlation between levels and changes noticeably. The distribution assumes that the chosen rank is correct. The test therefore comes after the rank test and does not replace it: a coefficient of one between two series that are not cointegrated has no long-run meaning.
+
+Hypotheses about the adjustment coefficients, such as $\gamma_1=0$, are tested with the $t$ statistics of the VECM equations (Chapter 2).
+
+\subsection{Back to the VAR}
+
+Impulse responses and forecasts are computed from the VAR in levels, whose matrices follow from \eqref{eq:pi-gamma} by solving for $A_j$:
+\begin{equation}\label{eq:back}
+  A_1=I+\gv\bv'+\Gamma_1, \qquad A_j=\Gamma_j-\Gamma_{j-1}\ \ (1<j<p), \qquad A_p=-\Gamma_{p-1} .
+\end{equation}
+For $p=1$ there are no $\Gamma_j$ and $A_1=I+\gv\bv'$. The responses follow from the recursion known from EMiF I \citep{lutkepohl2005},
+\begin{equation}\label{eq:phi}
+  \Phi_0=I, \qquad \Phi_h=\sum_{j=1}^{\min(h,p)}\Phi_{h-j}A_j .
+\end{equation}
+Column $k$ of $\Phi_h$ contains the responses of all variables, $h$ periods later, to a shock of one unit in variable $k$.
+
+\subsection{Permanent and temporary effects}
+
+For $p=1$ the recursion gives $\Phi_h=(I+\gv\bv')^h$. This power has a simple form. Since $\bv'\gv=\rho-1$ is a scalar,
+\begin{equation}\label{eq:square}
+  (\gv\bv')(\gv\bv')=\gv(\bv'\gv)\bv'=(\rho-1)\,\gv\bv' .
+\end{equation}
+We claim that $\Phi_h=I+s_h\gv\bv'$ with $s_h=1+\rho+\dots+\rho^{h-1}$. The claim holds for $h=1$, where $s_1=1$. If it holds for $h$, then \eqref{eq:square} gives
+\begin{equation}\label{eq:induction}
+  \Phi_{h+1}=(I+s_h\gv\bv')(I+\gv\bv')=I+\big[1+s_h+s_h(\rho-1)\big]\gv\bv'=I+(1+\rho s_h)\,\gv\bv',
+\end{equation}
+and $1+\rho s_h=s_{h+1}$, which completes the induction. For $|\rho|<1$ the sum converges to $1/(1-\rho)=-1/(\bv'\gv)$.
+
+\begin{keyresult}[Key result 4.1: long-run effects ($p=1$, $m=1$)]
+\begin{equation}\label{eq:perm}
+  \Phi_\infty=I-\frac{\gv\,\bv'}{\bv'\gv}, \qquad \bv'\Phi_h=\rho^{h}\,\bv'\ \longrightarrow\ \mathbf 0' .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The second part follows from the first form of $\Phi_h$: $\bv'\Phi_h=\bv'+s_h(\bv'\gv)\bv'=[1+s_h(\rho-1)]\,\bv'=\rho^h\bv'$. A shock moves the variables permanently, because $\Phi_\infty$ is not zero. The combination $\bv'\yv_t$ returns to its long-run value at the rate $\rho^h$. In a stationary VAR, by contrast, $\Phi_h$ goes to zero and all effects are temporary. If variable 2 does not adjust ($\gamma_2=0$) and $b=1$, \eqref{eq:perm} gives $\Phi_\infty=\begin{pmatrix}0&1\\0&1\end{pmatrix}$: only shocks to variable 2 have lasting effects, and they move both variables by the same amount. For $p>1$ the same qualitative result holds, and the limit is computed numerically.
+
+\subsection{Forecasts}
+
+With $\mathbf c$ the constant of the VAR (equal to $-\gv a$ in \eqref{eq:rc}), forecasts are computed recursively, replacing unknown future values by their own forecasts:
+\begin{equation}\label{eq:forecast}
+  \hat\yv_{T+h}=\mathbf c+\sum_{j=1}^{p}A_j\,\hat\yv_{T+h-j}, \qquad \hat\yv_{T+h-j}=\yv_{T+h-j} \text{ if } h\le j .
+\end{equation}
+At long horizons the forecasts of the individual levels become flat, with an uncertainty that keeps growing. The forecast of the deviation converges to its mean, with bounded uncertainty. The useful content of a VECM at long horizons is therefore the relation between the variables, not their level.
+
+\begin{illustration}
+For $\gv=(-0.10,0.05)'$ and $\bv=(1,-1)'$, $\bv'\gv=-0.15$. The first response matrix and the limit \eqref{eq:perm} are
+\begin{equation*}
+  \Phi_1=I+\gv\bv'=\begin{pmatrix}0.90&0.10\\0.05&0.95\end{pmatrix}, \qquad
+  \Phi_\infty=I+\frac{1}{0.15}\begin{pmatrix}-0.10&0.10\\0.05&-0.05\end{pmatrix}=\begin{pmatrix}1/3&2/3\\1/3&2/3\end{pmatrix}.
+\end{equation*}
+A unit shock to $y_1$ finally raises both variables by one third, and a unit shock to $y_2$ by two thirds. The rows are equal because the long-run difference must be zero. Variable 2 adjusts less, and its shocks have the larger permanent effect. The third panel of \cref{fig:adjust} shows the first case: both variables converge to one third.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why must the rows of $\Phi_\infty$ be equal when $\bv=(1,-1)'$? (b) A shock changes both variables permanently but leaves their spread unchanged in the long run. Is this compatible with cointegration?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+VECM: changes depend on lagged levels and lagged changes & \eqref{eq:vecm}, \eqref{eq:pi-gamma} \\
+Rank of $\Pi$: number of cointegrating relations & \eqref{eq:factor} \\
+Adjustment: persistence and half-life of a deviation & \eqref{eq:e-ar}, \eqref{eq:half} \\
+Johansen test: reject for high values, test $m=0$ first & \eqref{eq:trace}, \eqref{eq:max} \\
+Constant inside or outside the long-run relation & \eqref{eq:rc}, \eqref{eq:vecm} \\
+VAR matrices and responses from the VECM & \eqref{eq:back}, \eqref{eq:phi} \\
+Permanent effects on levels, temporary effects on the relation & \eqref{eq:perm} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: do long and short interest rates move together?}\label{sec:case}
+
+\subsection{The question}
+
+A bank borrows short and lends long. Its margin depends on the spread between long and short interest rates. When the spread is unusually narrow, the bank asks three questions. Can it expect the spread to widen? How long will this take? And will it happen because the short rate falls or because the long rate rises? The answers matter, since a fall in the short rate lowers the cost of funding, while a rise in the long rate lowers the value of loans and bonds that the bank already holds.
+
+Problem 4 of Week 1 found that long and short US rates since 1970 are cointegrated, but not in the shorter sample since 1990. The VECM allows a more detailed answer.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week02\_data.xlsx} contains \CaseT\ monthly observations from January 1952 to December 2025: the yield on long-term US government bonds and the Treasury bill rate, in percent per year. The data are real and come from \citet{goyaldata}. All results below are produced by the notebook \texttt{week02\_case\_study.ipynb}.
+
+The spread has a mean of \SpreadMean\ percentage points and a standard deviation of \SpreadSd\ (\cref{fig:rates}). It was lowest in \SpreadMinDate\ ($\SpreadMin$) and highest in \SpreadMaxDate\ (\SpreadMax). At the end of 2025 the long rate was \LongLast\% and the short rate \ShortLast\%, a spread of \SpreadLast\ points.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/case_rates.pdf}
+\caption{US long-term government bond yield and Treasury bill rate (left) and their difference (right), January 1952 to December 2025. The dashed line is the mean of the spread. Source: \citet{goyaldata}.}\label{fig:rates}
+\end{figure}
+
+\subsection{How many long-run relations?}
+
+Neither rate has a linear trend, so we place the constant inside the long-run relation, as in \eqref{eq:rc}. The BIC selects a VAR of order \BicP\ in levels, that is, two lagged changes. The AIC selects order \AicP. We take the smaller model as the main specification and report others.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Johansen tests for the long and the short rate, 1952--2025. Statistics \eqref{eq:trace} and \eqref{eq:max} for different numbers of lagged changes. An asterisk marks rejection at the 5\% level with the critical values of \cref{tab:crit}.}\label{tab:johansen}
+\input{tables/case_johansen.tex}
+\end{table}
+
+\Cref{tab:johansen} shows the same result for every lag length. The hypothesis of no relation is rejected (with two lags, $\text{trace}(0)=\TraceZero$ against 20.26). The hypothesis of at most one relation is not ($\text{trace}(1)=\TraceOne$ against 9.16). We conclude that $m=1$. The last columns show why the position of the constant matters: with the constant outside the relation, $m=1$ would be rejected by a small margin for two of the four lag lengths, which would suggest that both rates are stationary.
+
+\subsection{The estimated VECM}
+
+The estimated long-run relation is
+\begin{equation*}
+  \text{long}_t=\AHat+\BHat\,\text{short}_t+\hat e_t ,
+\end{equation*}
+with a standard error of \BSe\ for the slope. A slope of one cannot be rejected: the likelihood-ratio statistic \eqref{eq:lr-b} is \LrB, with a $p$-value of \LrBp. With a slope of one, the deviation is the spread minus a constant, so the spread itself is the long-run relation. This agrees with the present-value view of the term structure of \citet{campbell1987}.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{VECM for the long and the short rate, 1952--2025, with one relation and two lagged changes (\JohN\ observations). $\hat e_{t-1}$ is the lagged deviation from the estimated long-run relation; its coefficients are $\hat\gamma_1$ and $\hat\gamma_2$. Robust $t$ statistics use White standard errors.}\label{tab:vecm}
+\input{tables/case_vecm.tex}
+\end{table}
+
+The first row of \cref{tab:vecm} contains the adjustment coefficients. When the spread is one point above its long-run value, the long rate falls by \GamLongAbs\ points and the short rate rises by \GamShort\ points in the following month, all else equal. Both signs restore the relation. By \eqref{eq:half}, the persistence is about \RhoDev\ per month. The evidence is less precise than the conventional $t$ statistics suggest ($\GamLongTc$ and \GamShortTc). The volatility of interest rates was much higher around 1980 than in other periods, and the robust statistics are $\GamLongT$ and \GamShortT. The adjustment of the short rate is not significant at 5\% by this standard. Yet Chapter 2 showed that at least one of the two must adjust if the rates are cointegrated.
+
+The model explains \RsqLong\% of the monthly changes in the long rate and \RsqShort\% of those in the short rate. Most of the latter comes from the lagged changes, not from the deviation.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Stability of the results. The trace test uses two lagged changes and the constant inside the relation; an asterisk marks rejection at 5\%. The adjustment coefficients are estimated with the spread minus its sample mean as the deviation ($b=1$ imposed).}\label{tab:sub}
+\input{tables/case_sub.tex}
+\end{table}
+
+\Cref{tab:sub} splits the sample. In 1952--1989 the test finds one relation, and the short rate does most of the adjusting. In 1990--2025 the trace statistic (\SubLateTrace) is well below 20.26, and adjustment is much slower: the persistence rises from \SubEarlyRho\ to \SubLateRho. \Cref{tab:rank} suggests caution. With such a persistence and 432 observations, the test would often miss an existing relation. The data since 1990 do not contradict cointegration, but they do not establish it either.
+
+\subsection{What happens after the short rate rises?}
+
+\Cref{fig:irf} shows the responses \eqref{eq:phi} to a rise in the short rate of one point with an unchanged long rate, which narrows the spread by one point. In the first month the short rate rises further, to \IrfShortPeak, because its changes are positively autocorrelated, and the spread falls to $\IrfMin$. Then the gap closes slowly. After one year the long rate has risen by \IrfLongYear\ and the short rate is still \IrfShortYear\ higher, so the spread remains \IrfSpreadYear\ below its starting value. Half of the initial gap has disappeared after \IrfHalf\ months. In the long run both rates are about \PermLong\ points higher, as Key result 4.1 implies: the shock has a permanent effect on the rates and a temporary effect on the spread. The bands are wide. After five years the effect on the long rate lies between $\IrfLongLow$ and \IrfLongHigh.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/case_irf.pdf}
+\caption{Responses to a rise in the short rate of one percentage point with an unchanged long rate. VECM of \cref{tab:vecm}. Shaded areas: 90\% bands from a wild bootstrap with 1,000 replications \citep{goncalves2004}. Source: \citet{goyaldata}.}\label{fig:irf}
+\end{figure}
+
+This experiment is not a structural shock. The residuals of the two equations have a correlation of \ResidCorr, so in practice both rates usually move at once.
+
+\subsection{What followed narrow spreads?}
+
+\Cref{tab:after} checks the result without a model. In the \AfterN\ months with a negative spread, the spread widened by \AfterSpread\ points on average over the next year. The short rate fell by \AfterShort\ points and the long rate rose by \AfterLong. After very wide spreads the opposite happened. The twelve-month windows overlap and the negative spreads come from a few episodes, so the table contains little independent information.
+
+\begin{table}[H]
+\centering\small
+\caption{Average change in the two rates and in the spread over the following twelve months, by the size of the spread today, 1952--2024. All values in percentage points. The windows overlap.}\label{tab:after}
+\input{tables/case_after.tex}
+\end{table}
+
+\subsection{Interpretation}
+
+The bank can expect a narrow spread to widen, but slowly. In the full sample the two rates share one trend and the spread is the long-run relation. Half of a deviation disappears in roughly two years, and both rates contribute. From the spread of \SpreadLast\ at the end of 2025, the model forecasts \FcSpreadOne\ after one year and \FcSpreadTwo\ after two, still below the average of \SpreadMean.
+
+Three limits apply. The speed is estimated imprecisely, and the evidence rests largely on the period before 1990. The model describes average behaviour and does not say why the spread was narrow. Finally, the sign of $\hat\gamma_1$ has an economic implication. In a simple expectations theory of the term structure, a wide spread announces rising long rates. Here the long rate tends to \emph{fall} after a wide spread, a pattern documented by \citet{campbell1991}. The adjustment therefore cannot be explained by expectations alone; changes in the premium for holding long bonds are one possible explanation, which this model does not identify.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item An interest rate cannot wander without limit. Is it reasonable to treat it as $I(1)$, and what would change if it were stationary but very persistent?
+  \item Compare the sign of $\hat\gamma_1$ with the prediction of the expectations theory. Which additional data would help to explain the difference?
+  \item Would you use the forecast of the spread for a decision that the bank must take today? Refer to \cref{tab:sub} in your answer.
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

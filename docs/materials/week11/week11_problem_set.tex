@@ -1,0 +1,68 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 11}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 11: Systemic Risk II: Connectedness and Networks}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 11. Show every step of your work. Data problems use the workbook \texttt{week11\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{Properties of the decomposition}{Chapters 1 and 2}{W11.1}{45 min}
+Let $\tilde\theta(H)$ be the normalised generalised variance decomposition of a VAR with $K$ variables.
+\begin{parts}
+  \item Show that the net positions sum to zero and that the averages of $\mathit{FROM}_i$ and $\mathit{TO}_i$ both equal the total index.
+  \item Consider a system without lags. Derive $\theta_{ij}(H)$ and $\tilde\theta_{12}$ for $K=2$ as a function of the correlation $\rho$. Why does the result not depend on $H$?
+  \item All pairs of $K$ variables have the correlation $\rho$, and there are no lags. Derive the total index and its limit for $\rho\to1$. Compute it for $\rho=0.6$ and $K=2$, 4 and 8.
+  \item Show that for a diagonal $\Sigma$ the unnormalised shares $\theta_{ij}(H)$ sum to one over $j$.
+\end{parts}
+
+\problem{A spillover table by hand}{Chapters 1 and 2}{W11.1}{35 min}
+A VAR with one lag for the volatilities of a bank (1) and an insurance company (2) has
+\begin{equation*}
+  A=\begin{pmatrix}0.4&0.2\\0&0.5\end{pmatrix}, \qquad \Sigma=\begin{pmatrix}1&0.5\\0.5&1\end{pmatrix} .
+\end{equation*}
+\begin{parts}
+  \item Compute $A\Sigma$ and the forecast error variances for $H=2$.
+  \item Compute $\theta(2)$ and $\tilde\theta(2)$.
+  \item Compute $\mathit{FROM}$, $\mathit{TO}$, $\mathit{NET}$ and the total index. Compare the index with its value for $H=1$.
+  \item The lag of the bank does not enter the equation of the insurance company. Why is $\tilde\theta_{21}$ not zero?
+\end{parts}
+
+\problem{Connectedness over time}{Chapters 2 and 3}{W11.2}{40 min}
+Sheet \sheet{P3\_net} contains normalised decompositions for the volatilities of eight US industries at six dates, estimated with the TVP-VAR of the study case. Each row gives the date, the receiving industry (\texttt{to}), the transmitting industry (\texttt{from}) and the share \texttt{theta}.
+\begin{parts}
+  \item Arrange the data of each date as an $8\times8$ table. Verify that the rows sum to one.
+  \item Compute the total index for each date. Check: \SolThreeChk\ on 29 December 2006.
+  \item Compute $\mathit{TO}$, $\mathit{FROM}$ and $\mathit{NET}$ of all industries at each date. Verify that the net positions sum to zero.
+  \item Compare December 2008 with June 2020. What is similar, and what is different?
+\end{parts}
+
+\problem{Drawing the network}{Chapter 4}{W11.2}{35 min}
+Use the tables for 29 December 2006 and 26 December 2008 from Problem 3.
+\begin{parts}
+  \item Compute the pairwise net flows $\mathit{NET}_{j\to i}=100\,(\tilde\theta_{ij}-\tilde\theta_{ji})$ for all 28 pairs.
+  \item Compute the density at a threshold of 3 percentage points for both dates.
+  \item Draw both networks with the flows above the threshold. How many of them start from banks or trading firms?
+  \item Which change between the two dates is the most relevant for a supervisor? Name one weakness of the threshold.
+\end{parts}
+
+\problem{Contagion or common shock?}{Chapter 4}{W11.3}{25 min}
+A news agency reports in January 2009: ``The connectedness index of US industries has risen to 79, from 53 two years ago. This proves that the collapse of the real estate industry has infected the rest of the economy.''
+\begin{parts}
+  \item Use your results of Problem 3 to assess the role of real estate. (At most 60 words.)
+  \item Explain why the rise of the index does not prove contagion. Refer to one result of the notes. (At most 80 words.)
+  \item Propose two analyses or data sources that could provide evidence for or against contagion.
+\end{parts}
+
+
+\end{document}

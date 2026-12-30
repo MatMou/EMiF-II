@@ -1,0 +1,67 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 4}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 4: State-Space Models and the Kalman Filter}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 4. Show every step of your work. Data problems use the workbook \texttt{week04\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{The gain and its steady state}{Chapters 1 and 2}{W4.2}{45 min}
+Consider the local level model $y_t=\xi_t+\varepsilon_t$, $\xi_t=\xi_{t-1}+\eta_t$, with independent normal disturbances of variances $\sigma_\varepsilon^2$ and $\sigma_\eta^2$. Given $Y_{t-1}$, the level is normal with mean $\hat\xi_{t|t-1}$ and variance $P_{t|t-1}$.
+\begin{parts}
+  \item Find the joint distribution of $\xi_t$ and $v_t=y_t-\hat\xi_{t|t-1}$ given $Y_{t-1}$. Derive the updating equations for $\hat\xi_{t|t}$ and $P_{t|t}$ from the conditional distribution of a bivariate normal.
+  \item Show that $1/P_{t|t}=1/P_{t|t-1}+1/\sigma_\varepsilon^2$. Use this result to show that the filter gives the sample mean and $P_{t|t}=\sigma_\varepsilon^2/t$ if $\sigma_\eta^2=0$ and the starting level is unknown.
+  \item Derive the steady-state gain $K_\infty=\frac12\big(\sqrt{q^2+4q}-q\big)$ and show that $q=K_\infty^2/(1-K_\infty)$. Find the limits for $q\to0$ and $q\to\infty$.
+  \item A risk manager estimates the level of a series with an EWMA and a decay factor of $0.94$. Which value of $q$ makes this rule optimal? Express the result as the ratio of the standard deviation of the level shock to that of the noise, and find the half-life of the weights.
+\end{parts}
+
+\problem{Four steps of the filter}{Chapters 2 and 3}{W4.2}{35 min}
+A local level model has $\sigma_\varepsilon^2=2$ and $\sigma_\eta^2=1$. The observations are $y_1=8$, $y_2=11$, $y_3$ is missing, and $y_4=9$. The starting level is unknown.
+\begin{parts}
+  \item Compute $\hat\xi_{t|t-1}$, $P_{t|t-1}$, $v_t$, $F_t$, $K_t$, $\hat\xi_{t|t}$ and $P_{t|t}$ for $t=1,\dots,4$.
+  \item Forecast $y_6$ and give a 95\% interval.
+  \item Compute the smoothed levels and their variances. By how much is the first level revised, and why?
+  \item Compute the log-likelihood.
+\end{parts}
+
+\problem{A local level model with Solver}{Chapters 1, 2 and 3}{W4.3}{55 min}
+Sheet \sheet{P3\_level} contains the logarithm of the monthly realised volatility of the US utilities industry (\texttt{lrv\_util}) from January 2000 to October 2026 (real data, computed from daily returns of the Kenneth R. French Data Library).
+\begin{parts}
+  \item Build the filter in columns, one row per month, for given values of $\ln\sigma_\varepsilon^2$ and $\ln\sigma_\eta^2$ in two cells. Start with the first observation and $P_{1|1}=\sigma_\varepsilon^2$. Check your sheet: for $\sigma_\varepsilon=0.3$ and $\sigma_\eta=0.1$, the log-likelihood is $\SolThreeLlStart$.
+  \item Maximise the log-likelihood with Solver. Report $\hat\sigma_\varepsilon$, $\hat\sigma_\eta$, $\hat q$ and the steady-state gain.
+  \item Compute the first autocorrelation of $\Delta y_t$ and the value of $q$ that it implies. Compare the two estimates and the two gains.
+  \item Report the filtered volatility for October 2026 with a 95\% interval, in percent per year.
+  \item Compute the standardised errors. How many exceed $+2$ and how many are below $-2$? Which assumption does this question?
+\end{parts}
+
+\problem{Real-time and hindsight estimates}{Chapter 3}{W4.3}{35 min}
+Continue with your sheet of Problem 3 and the maximum likelihood estimates.
+\begin{parts}
+  \item Add the smoother. Report the observed, filtered and smoothed volatility in percent for August to October 2008 and for February to April 2020.
+  \item In which months does the smoother lie clearly above the filter? Explain this with the smoothing formula.
+  \item Compare $\sqrt{P_{t|t}}$ and $\sqrt{P_{t|T}}$ in the middle of the sample. Verify the reduction in the variance with the steady-state formulas of the notes.
+  \item A consultant shows that a fund that sells utilities when \emph{smoothed} volatility exceeds 20\% would have avoided most of the losses of September and October 2008. Assess the claim. (At most 100 words.)
+\end{parts}
+
+\problem{State-space form of three models}{Chapter 4}{W4.1}{35 min}
+Write each model in the form $\mathbf y_t=Z_t\boldsymbol\xi_t+\boldsymbol\varepsilon_t$, $\boldsymbol\xi_t=\mathcal T\boldsymbol\xi_{t-1}+\boldsymbol\eta_t$. State $Z_t$, $\mathcal T$, $Q$ and $R_t$, and explain how you would choose the initial variances.
+\begin{parts}
+  \item An expected return that varies over time: $r_t=\mu_t+\varepsilon_t$, where $\mu_t=\phi\mu_{t-1}+\eta_t$ and $|\phi|<1$. Which value of the gain do you expect for monthly stock returns, and why?
+  \item A market model with a drifting beta and a constant alpha: $r_t=\alpha+\beta_tx_t+\varepsilon_t$, $\beta_t=\beta_{t-1}+\eta_t$. In which months is $\beta_t$ updated most strongly?
+  \item Two bond yields with a common trend: $y_{1t}=\tau_t+\varepsilon_{1t}$, $y_{2t}=c+\tau_t+\varepsilon_{2t}$, $\tau_t=\tau_{t-1}+\eta_t$. Are the two yields cointegrated in the sense of Week 1?
+  \item A student writes the model in (b) with $Z_t=(1,\ \beta_t)$. What is wrong?
+\end{parts}
+
+
+\end{document}

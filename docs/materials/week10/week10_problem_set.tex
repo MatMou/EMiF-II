@@ -1,0 +1,75 @@
+% Problem set / solution set wrapper (course-builder skill).
+% Filled by scripts/build_problem_set.py; do not edit the %%MARKERS%%.
+\documentclass[11pt,a4paper]{article}
+\usepackage[]{coursestyle}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 10}{Problem set}
+\InputIfFileExists{problem_numbers.tex}{}{}
+
+\title{\textbf{Week 10: Systemic Risk I: Market-Based Measures}\\[4pt]\large Problem set}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\noindent This problem set practises the lecture notes of week 10. Show every step of your work. Data problems use the workbook \texttt{week10\_data.xlsx}; each problem names the sheet it uses.
+
+\problem{MES and $\Delta$CoVaR under normality}{Chapters 2 and 4}{W10.1}{45 min}
+The returns $(R_i,R_s)$ of an institution and the system are jointly normal with means of zero, volatilities $\sigma_i$ and $\sigma_s$ and correlation $\rho_i$.
+\begin{parts}
+  \item Derive $\mathit{MES}_i=\beta_i\,\mathit{ES}^s_p$. Which property of the normal distribution is used?
+  \item Derive $\Delta\mathit{CoVaR}_i=-\rho_i\sigma_s\Phi^{-1}(p)$.
+  \item The system has $\sigma_s=1.2\%$. Bank A has $\sigma_A=3\%$ and $\rho_A=0.6$, bank B has $\sigma_B=1.5\%$ and $\rho_B=0.8$. Compute both measures for $p=5\%$ and rank the banks.
+  \item Exchange the roles: compute the exposure $\Delta$CoVaR, the change in the VaR of the bank when the system moves from its median to its VaR. Which ranking results? What causes the disagreement in part (c)?
+\end{parts}
+
+\problem{SRISK of three banks}{Chapter 3}{W10.1}{35 min}
+Three banks have the following debt, equity (in billions of euros) and beta. The capital ratio is $k=8\%$ and a crisis is a fall of the market by 40\%.
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Bank & Debt & Equity & Beta \\
+\midrule
+A & 920 & 80 & 1.5 \\
+B & 450 & 50 & 1.8 \\
+C & 300 & 100 & 1.1 \\
+\bottomrule
+\end{tabular}\end{center}
+\begin{parts}
+  \item Compute LRMES with the approximation $1-(1-d)^{\beta}$, and SRISK.
+  \item Compute the aggregate SRISK and the share of each bank. Why is the simple sum misleading?
+  \item Bank A issues new shares and uses the proceeds to repay debt. Which amount brings its SRISK to zero? What is its leverage afterwards? Compare with the break-even leverage.
+  \item Rank the banks by LRMES and by SRISK. Explain the difference.
+\end{parts}
+
+\problem{MES against beta}{Chapter 2}{W10.2}{45 min}
+Sheet \sheet{P3\_mes} contains the daily returns (in decimals) of the US stock market and of eight industries from January 2018 to October 2026. Four are financial (\texttt{Banks}, \texttt{Insur}, \texttt{RlEst}, \texttt{Fin}) and four are not. The market is the system and $p=5\%$.
+\begin{parts}
+  \item Compute the 5\% quantile and the expected shortfall of the market. How many stress days are there, and how many of them are in 2020?
+  \item Compute MES and beta for each industry. Check: the MES of banks is \SolThreeBanks\%.
+  \item Compare MES with $\hat\beta_i\mathit{ES}^s$ and plot MES against beta. What do you conclude?
+  \item The standard error of MES is approximately the standard deviation of the industry return on stress days divided by the square root of their number. Compute it for banks and insurance and judge whether the gap in part (c) matters.
+\end{parts}
+
+\problem{$\Delta$CoVaR of two industries}{Chapter 4}{W10.2}{45 min}
+Use the same sheet and multiply all returns by 100. We estimate $\mathcal Q_{0.05}(R_s\,|\,R_i)=a_i+b_iR_i$ for banks and insurance.
+\begin{parts}
+  \item Compute the sum of the check function (Week 9). Check: for $a=-1$ and $b=0.5$ it is \SolFourKB\ for banks and \SolFourKI\ for insurance.
+  \item Estimate $a_i$ and $b_i$ with Solver.
+  \item Compute the 5\% quantile and the median of each industry, CoVaR and $\Delta$CoVaR.
+  \item Compare $\Delta$CoVaR with the normal formula of Problem 1. Which industry has the higher slope and which the higher $\Delta$CoVaR? Explain.
+\end{parts}
+
+\problem{Advice to a supervisor}{Chapters 1 and 4}{W10.3}{25 min}
+A supervisor compares two institutions. Fund X has the highest MES of the sample and a low $\Delta$CoVaR. Bank Y has an average MES and the highest $\Delta$CoVaR. A member of the board proposes a higher capital requirement for Y, ``because it causes the largest losses for the system'', and none for X.
+\begin{parts}
+  \item What do the two results say about volatility, beta and correlation of X and Y? (At most 60 words.)
+  \item Assess the argument of the board member. (At most 80 words.)
+  \item Name three pieces of information that you would request before a decision, and the question that each answers.
+\end{parts}
+
+
+\end{document}

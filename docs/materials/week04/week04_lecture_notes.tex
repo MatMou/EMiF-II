@@ -1,0 +1,484 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Trans}{\mathcal{T}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 4}{Lecture notes}
+
+\title{\textbf{Week 4: State-Space Models and the Kalman Filter}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W4.\arabic*,leftmargin=3.2em]
+  \item Write a model with an unobserved component in state-space form (Bloom: Analyse; serves CLO3).
+  \item Derive and apply the Kalman filter for the local level model (Bloom: Apply; serves CLO3).
+  \item Estimate variances by maximum likelihood and interpret filtered and smoothed estimates (Bloom: Apply; serves CLO3 and CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use autoregressive models (Week 4), realised volatility, the exponentially weighted moving average (EWMA) and maximum likelihood (Week 8). From this course we use the random walk (Week 1). Week 3 showed that a regression coefficient can drift. Such a coefficient is never observed. This week introduces the tool to estimate unobserved quantities in the simplest case, the level of a series. Week 5 applies it to regression coefficients.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols introduced this week. The subscript $t|s$ means ``for period $t$, given the observations up to period $s$''. The symbols $F$ and $K$ have a new meaning: they denoted a test statistic and a number of coefficients in Week 3.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 4.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Domain \\
+\midrule
+$\xi_t$ & State: unobserved level & real \\
+$\varepsilon_t$, $\sigma_\varepsilon^2$ & Observation noise and its variance & $\sigma_\varepsilon^2>0$ \\
+$\eta_t$, $\sigma_\eta^2$ & Shock to the level and its variance & $\sigma_\eta^2\ge0$ \\
+$q$ & Signal-to-noise ratio $\sigma_\eta^2/\sigma_\varepsilon^2$ & $q\ge0$ \\
+$Y_t$ & Observations $y_1,\dots,y_t$ & \\
+$\hat\xi_{t|s}$, $P_{t|s}$ & Mean and variance of $\xi_t$ given $Y_s$ & $P_{t|s}\ge0$ \\
+$v_t$, $F_t$ & Prediction error of $y_t$ and its variance & $F_t>0$ \\
+$K_t$ & Kalman gain & $0\le K_t\le1$ (local level) \\
+$\Trans$, $Q$, $Z_t$, $R_t$ & Matrices of the general form (Chapter 4) & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Signal and noise}\label{sec:signal}
+
+This chapter defines a model in which the quantity of interest is hidden behind noise, and shows what the data reveal about the size of each part.
+
+\subsection{The local level model}
+
+\begin{definition}[Local level model]\label{def:ll}
+The observation is the sum of an unobserved level and noise, and the level follows a random walk:
+\begin{align}
+  y_t &= \xi_t+\varepsilon_t, & \varepsilon_t&\sim N(0,\sigma_\varepsilon^2), \label{eq:obs}\\
+  \xi_t &= \xi_{t-1}+\eta_t, & \eta_t&\sim N(0,\sigma_\eta^2). \label{eq:state}
+\end{align}
+\end{definition}
+
+Equation \eqref{eq:obs} is the \emph{observation equation} and \eqref{eq:state} the \emph{state equation}. A pair of this kind is a \emph{state-space model}. The state collects everything about the past that matters for the future.
+
+\begin{assumption}\label{ass:ll}
+The noise $\varepsilon_t$ and the shocks $\eta_t$ are independent over time, of each other and of the initial level.
+\end{assumption}
+
+The two disturbances have different consequences. A shock $\eta_t$ changes the level in all later periods. The noise $\varepsilon_t$ affects one observation and then disappears. An observer sees only the sum. The central question of this week is how much of an unexpected movement in $y_t$ should be attributed to the level.
+
+\subsection{The signal-to-noise ratio}
+
+The answer depends on the relative size of the two variances,
+\begin{equation}\label{eq:q}
+  q=\frac{\sigma_\eta^2}{\sigma_\varepsilon^2} .
+\end{equation}
+Two limits are familiar. With $q=0$ the level is constant, and the best estimate is the average of all observations. With $q\to\infty$ there is no noise, the series is a random walk and the best estimate of the level is the last observation. \Cref{fig:signal} shows two cases in between, built from the same random draws.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_signal.pdf}
+\caption{Local level model with a small and a large signal-to-noise ratio, $\sigma_\varepsilon=1$. Both panels use the same standardised draws. Simulated data.}\label{fig:signal}
+\end{figure}
+
+\subsection{What the data reveal about \texorpdfstring{$q$}{q}}
+
+The level is unobserved, but its variance can be recovered from the autocorrelation of the changes. Inserting \eqref{eq:state} into the first difference of \eqref{eq:obs} gives
+\begin{equation}\label{eq:diff}
+  \Delta y_t=\eta_t+\varepsilon_t-\varepsilon_{t-1} .
+\end{equation}
+Consecutive changes share the term $\varepsilon_{t-1}$, once with a negative and once with a positive sign. By Assumption~\ref{ass:ll},
+\begin{equation}\label{eq:acov}
+  \Var(\Delta y_t)=\sigma_\eta^2+2\sigma_\varepsilon^2, \qquad \Cov(\Delta y_t,\Delta y_{t-1})=-\sigma_\varepsilon^2, \qquad \Cov(\Delta y_t,\Delta y_{t-k})=0\ \text{ for }k\ge2 .
+\end{equation}
+
+\begin{keyresult}[Key result 1.1: autocorrelation of the changes]
+The first autocorrelation of the changes determines the signal-to-noise ratio:
+\begin{equation}\label{eq:rho}
+  \rho_1=-\frac{1}{q+2}, \qquad q=-\frac1{\rho_1}-2, \qquad -\tfrac12\le\rho_1\le0 .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Noise makes changes reverse. An observation that is too high by chance is followed on average by a fall. The value $\rho_1=0$ belongs to a pure random walk and $\rho_1=-\tfrac12$ to a constant level with noise. A series that behaves like a random walk plus noise therefore has changes that are negatively correlated at the first lag and uncorrelated at all others. In the terms of time series analysis, $\Delta y_t$ is a moving average of order one.
+
+\begin{illustration}
+The changes of a series have variance $1.5$ and first autocovariance $-0.5$. By \eqref{eq:acov}, $\sigma_\varepsilon^2=0.5$ and $\sigma_\eta^2=1.5-2\times0.5=0.5$, so $q=1$. The same result follows from \eqref{eq:rho}: $\rho_1=-1/3$ and $q=3-2=1$. Although both variances are equal, two thirds of the variance of the monthly changes, $2\sigma_\varepsilon^2/1.5$, is noise. The noise enters each change twice.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Which estimate of $\xi_T$ is best if $q=0$, and which if $\sigma_\varepsilon^2=0$? (b) The changes of a series have a first autocorrelation of $+0.2$. Can the local level model describe this series?
+\end{checkpoint}
+
+% =====================================================================
+\section{The Kalman filter}\label{sec:filter}
+
+Chapter 1 described the model. This chapter derives the best estimate of the level at each date, using only the observations available at that date \citep{kalman1960}. The variances are taken as known; Chapter 3 estimates them.
+
+\subsection{Prediction}
+
+Suppose that after period $t-1$ our knowledge of the level is summarised by a normal distribution, $\xi_{t-1}\,|\,Y_{t-1}\sim N(\hat\xi_{t-1|t-1},P_{t-1|t-1})$. Before $y_t$ is observed, the state equation \eqref{eq:state} gives
+\begin{equation}\label{eq:pred}
+  \hat\xi_{t|t-1}=\hat\xi_{t-1|t-1}, \qquad P_{t|t-1}=P_{t-1|t-1}+\sigma_\eta^2 .
+\end{equation}
+The expected level does not change because $\eta_t$ has mean zero. The uncertainty increases by the variance of the shock. The best prediction of the observation is also $\hat\xi_{t|t-1}$, and its error is
+\begin{equation}\label{eq:v}
+  v_t=y_t-\hat\xi_{t|t-1}=(\xi_t-\hat\xi_{t|t-1})+\varepsilon_t, \qquad F_t=\Var(v_t\,|\,Y_{t-1})=P_{t|t-1}+\sigma_\varepsilon^2 .
+\end{equation}
+
+\subsection{Updating}
+
+When $y_t$ arrives, the prediction error $v_t$ is known. It contains information about the level because both depend on $\xi_t$. We need one result about the normal distribution.
+
+\begin{proposition}\label{prop:normal}
+Let $a$ and $b$ be jointly normal with means $\mu_a$ and $\mu_b$. Then $a$ given $b$ is normal with
+\begin{equation}\label{eq:normal}
+  \E(a\,|\,b)=\mu_a+\frac{\Cov(a,b)}{\Var(b)}(b-\mu_b), \qquad \Var(a\,|\,b)=\Var(a)-\frac{\Cov(a,b)^2}{\Var(b)} .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $\beta=\Cov(a,b)/\Var(b)$ and $u=a-\mu_a-\beta(b-\mu_b)$. Then $\Cov(u,b)=\Cov(a,b)-\beta\Var(b)=0$. Since $u$ and $b$ are jointly normal and uncorrelated, they are independent. Hence $\E(u\,|\,b)=0$, which gives the mean. The variance is $\Var(a\,|\,b)=\Var(u)=\Var(a)-\beta^2\Var(b)$.
+\end{proof}
+
+The conditional mean is a regression line: $\beta$ is the population slope of $a$ on $b$. We apply the result to $a=\xi_t$ and $b=v_t$, both given $Y_{t-1}$. By \eqref{eq:v} and because $\varepsilon_t$ is independent of the level, $\Cov(\xi_t,v_t\,|\,Y_{t-1})=P_{t|t-1}$. The mean of $v_t$ is zero.
+
+\begin{keyresult}[Key result 2.1: Kalman filter for the local level model]
+For $t=1,\dots,T$, compute \eqref{eq:pred} and \eqref{eq:v}, and then
+\begin{equation}\label{eq:update}
+  K_t=\frac{P_{t|t-1}}{F_t}, \qquad \hat\xi_{t|t}=\hat\xi_{t|t-1}+K_tv_t, \qquad P_{t|t}=(1-K_t)P_{t|t-1} .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The gain $K_t$ is the share of the prediction error that is attributed to the level. It equals the uncertainty about the level divided by the total uncertainty about the observation. If the level is well known, a surprise is probably noise and the gain is small. If the noise is small, the gain is close to one. The variances $P$ and the gain do not depend on the observed values: they can be computed before the data arrive.
+
+The estimate can also be written as $\hat\xi_{t|t}=(1-K_t)\hat\xi_{t|t-1}+K_ty_t$, a weighted average of the prediction and the observation. Inserting $K_t$ into $P_{t|t}$ gives $1/P_{t|t}=1/P_{t|t-1}+1/\sigma_\varepsilon^2$. Precisions, the inverses of variances, add up. An observation can only increase the precision.
+
+\subsection{The first observation and missing observations}
+
+A random walk has no natural starting level. We express the absence of knowledge by a very large initial variance $P_{1|0}$. Then $K_1\approx1$, so $\hat\xi_{1|1}=y_1$ and $P_{1|1}=\sigma_\varepsilon^2$: the first estimate is the first observation.
+
+If $y_t$ is missing, there is no error to learn from. The updating step is skipped, which is the same as setting $K_t=0$. The level keeps its predicted value, and its variance grows by $\sigma_\eta^2$ in each period without data. A forecast is a missing observation in the future. After $h$ periods,
+\begin{equation}\label{eq:forecast}
+  \hat y_{t+h|t}=\hat\xi_{t|t}, \qquad \Var(y_{t+h}\,|\,Y_t)=P_{t|t}+h\,\sigma_\eta^2+\sigma_\varepsilon^2 .
+\end{equation}
+
+\subsection{The steady state}
+
+The variance $P_{t|t-1}$ converges to a constant. Combining \eqref{eq:pred} and \eqref{eq:update} gives a recursion for the ratio $p_t=P_{t|t-1}/\sigma_\varepsilon^2$:
+\begin{equation}\label{eq:riccati}
+  p_{t+1}=\frac{p_t}{p_t+1}+q .
+\end{equation}
+In the steady state $p_{t+1}=p_t=p$, so $p(p+1)=p+q(p+1)$, or $p^2-qp-q=0$. The positive solution is $p=\tfrac12\big(q+\sqrt{q^2+4q}\big)$. By \eqref{eq:riccati}, the gain $p/(p+1)$ equals $p-q$.
+
+\begin{keyresult}[Key result 2.2: steady-state gain]
+\begin{equation}\label{eq:kinf}
+  K_\infty=\tfrac12\Big(\sqrt{q^2+4q}-q\Big), \qquad q=\frac{K_\infty^2}{1-K_\infty} .
+\end{equation}
+In the steady state the filter is an EWMA with decay factor $1-K_\infty$:
+\begin{equation}\label{eq:ewma}
+  \hat\xi_{t|t}=(1-K_\infty)\,\hat\xi_{t-1|t-1}+K_\infty\,y_t=K_\infty\sum_{j\ge0}(1-K_\infty)^j\,y_{t-j} .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The EWMA of EMiF I (Week 8) was introduced as a practical rule. \citet{muth1960} showed that it is the optimal forecast of a random walk observed with noise. The decay factor is then no longer a matter of taste: it follows from $q$, which can be estimated. \Cref{fig:gain} (left) shows that the gain settles within a few periods unless $q$ is very small. The right panel shows that $K_\infty$ rises slowly with $q$: the gain is already 0.27 when the variance of the level shock is only one tenth of that of the noise.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_gain.pdf}
+\caption{Left: gain of the filter for three signal-to-noise ratios; dotted lines mark the steady state. Right: steady-state gain \eqref{eq:kinf} on a logarithmic scale of $q$.}\label{fig:gain}
+\end{figure}
+
+\begin{illustration}\label{ill:filter}
+Let $\sigma_\varepsilon^2=4$, $\sigma_\eta^2=1$ and $y=(10,\,14,\,12)$, with an unknown starting level.
+\begin{center}\small
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$t$ & $\hat\xi_{t|t-1}$ & $P_{t|t-1}$ & $v_t$ & $F_t$ & $K_t$ & $\hat\xi_{t|t}$ & $P_{t|t}$ \\
+\midrule
+1 & -- & $\infty$ & -- & $\infty$ & 1 & 10.00 & 4.00 \\
+2 & 10.00 & 5.00 & 4.00 & 9.00 & 0.556 & 12.22 & 2.22 \\
+3 & 12.22 & 3.22 & $-0.22$ & 7.22 & 0.446 & 12.12 & 1.78 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The second observation is four units above the prediction, and 56\% of this surprise is attributed to the level. The gain falls towards $K_\infty=0.390$, the value of \eqref{eq:kinf} for $q=0.25$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) What happens to $K_t$, $\hat\xi_{t|t}$ and $P_{t|t}$ when $y_t$ is missing, and what happens to the gain in the period after? (b) A colleague uses an EWMA with decay factor $0.94$ for the level of a series. Which $q$ does this imply?
+\end{checkpoint}
+
+% =====================================================================
+\section{Likelihood and smoothing}\label{sec:ml}
+
+The filter requires $\sigma_\varepsilon^2$ and $\sigma_\eta^2$. This chapter estimates them from the output of the filter itself, and then uses the complete sample to improve the estimates of past levels.
+
+\subsection{Likelihood from prediction errors}
+
+The likelihood is the joint density of the data as a function of the parameters $\theta=(\sigma_\varepsilon^2,\sigma_\eta^2)$. The observations are correlated, so the joint density is not the product of their marginal densities. It is always the product of \emph{conditional} densities, as in the GARCH model of EMiF I (Week 8):
+\begin{equation*}
+  p(y_1,\dots,y_T)=p(y_1)\prod_{t=2}^{T}p(y_t\,|\,Y_{t-1}) .
+\end{equation*}
+By \eqref{eq:v}, $y_t$ given $Y_{t-1}$ is normal with mean $\hat\xi_{t|t-1}$ and variance $F_t$. The filter provides both.
+
+\begin{keyresult}[Key result 3.1: prediction-error decomposition]
+\begin{equation}\label{eq:loglik}
+  \ell(\theta)=-\frac12\sum_{t=2}^{T}\Big[\ln(2\pi F_t)+\frac{v_t^2}{F_t}\Big] .
+\end{equation}
+The first observation determines the starting level and is left out.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Each evaluation of $\ell$ requires one pass of the filter. A numerical search then finds the variances with the highest value. The first term penalises large predicted variances, the second errors that are large relative to their predicted variance. The estimates are the variances for which the filter forecasts best one step ahead. In practice, we search over $\ln\sigma_\varepsilon^2$ and $\ln\sigma_\eta^2$, which keeps the variances positive.
+
+\subsection{How precise are the estimates?}
+
+\Cref{tab:ml} reports a simulation. The median estimate of $q$ is close to the truth, but the spread is wide. With 120 observations and a true value of $0.5$, one estimate in ten is below $0.25$ and one in ten above $0.89$. Small values are especially difficult. With $q=0.01$ and 60 observations, the estimate is zero in \ZeroShort\ of samples: the level is estimated to be constant although it moves. This ``pile-up'' at zero disappears only in long samples (\ZeroLong\ with 480 observations). An estimate of $\hat\sigma_\eta=0$ is therefore weak evidence that a level, or a regression coefficient, is constant. Week 5 returns to this problem \citep{stock1998}.
+
+\begin{table}[H]
+\centering\small
+\caption{Maximum likelihood estimates of $q$ in the local level model: median, range from the 10\% to the 90\% quantile, and share of estimates that are zero. 5,000 samples per cell. Simulated data.}\label{tab:ml}
+\input{tables/theory_ml.tex}
+\end{table}
+
+Fortunately, the filter is less sensitive than the parameters. The gain is a flat function of $q$ (\cref{fig:gain}), so moderate errors in $q$ change the estimated level little. In a simulation with $q=0.1$ and $T=120$, 95\% intervals for the last level contain the true value in \CoverTrue\ of samples with known variances and in \CoverEst\ with estimated variances.
+
+\subsection{Smoothing}
+
+The filter estimates $\xi_t$ from the data up to $t$. Later observations also contain information: if a high value is followed by further high values, it was probably not noise. The \emph{smoother} uses the whole sample and is computed backwards from $T$ \citep{rauch1965}.
+
+To derive it, suppose for a moment that $\xi_{t+1}$ were known. Given $Y_t$, the levels $\xi_t$ and $\xi_{t+1}=\xi_t+\eta_{t+1}$ are jointly normal with covariance $P_{t|t}$, and $\xi_{t+1}$ has variance $P_{t+1|t}$. By Proposition~\ref{prop:normal},
+\begin{equation}\label{eq:step}
+  \E(\xi_t\,|\,\xi_{t+1},Y_t)=\hat\xi_{t|t}+J_t\big(\xi_{t+1}-\hat\xi_{t+1|t}\big), \qquad J_t=\frac{P_{t|t}}{P_{t+1|t}} .
+\end{equation}
+Observations after $t$ depend on $\xi_t$ only through $\xi_{t+1}$, so they add nothing once $\xi_{t+1}$ is known. We do not know $\xi_{t+1}$, but we have its estimate from the full sample. Taking the expectation of \eqref{eq:step} given $Y_T$ replaces $\xi_{t+1}$ by $\hat\xi_{t+1|T}$.
+
+\begin{keyresult}[Key result 3.2: smoother]
+Starting from $\hat\xi_{T|T}$ and $P_{T|T}$, for $t=T-1,\dots,1$,
+\begin{equation}\label{eq:smooth}
+  \hat\xi_{t|T}=\hat\xi_{t|t}+J_t\big(\hat\xi_{t+1|T}-\hat\xi_{t+1|t}\big), \qquad
+  P_{t|T}=P_{t|t}+J_t^2\big(P_{t+1|T}-P_{t+1|t}\big) .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The filtered estimate is corrected by a fraction of the later revision. Since $P_{t+1|T}\le P_{t+1|t}$, smoothing never increases the variance. Far from both ends of the sample, the variance settles at $P_{t|T}=\sigma_\varepsilon^2\sqrt{q/(q+4)}$, compared with $\sigma_\varepsilon^2K_\infty$ for the filter. \Cref{tab:steady} shows that hindsight reduces the error variance by almost one half when the noise dominates and by little when it does not.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Steady state of the local level model. The half-life is the number of periods after which the weights in \eqref{eq:ewma} have fallen by one half.}\label{tab:steady}
+\input{tables/theory_steady.tex}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_smooth.pdf}
+\caption{Filtered and smoothed levels with 95\% intervals, $q=0.1$. Periods 61 to 75 are missing. Simulated data.}\label{fig:smooth}
+\end{figure}
+
+\Cref{fig:smooth} illustrates the difference. During the missing block, the filter keeps the last level with growing uncertainty and then jumps. The smoother interpolates between both ends.
+
+\subsection{Real time and hindsight}
+
+The two estimates answer different questions. The smoother answers a historical question: what was the level in period $t$, as far as we know today? The filter answers a practical one: what could have been known in period $t$? A decision rule that is tested on past data must use filtered values, with parameters estimated from past data. A rule tested on smoothed values uses information from the future, and its results cannot be achieved.
+
+\begin{illustration}
+We smooth the three steps of Illustration~\ref{ill:filter}. At $t=3$ both estimates equal $12.12$. For $t=2$, $J_2=2.22/3.22=0.690$ and $\hat\xi_{2|3}=12.22+0.690\,(12.12-12.22)=12.15$. For $t=1$, $J_1=4/5=0.8$ and $\hat\xi_{1|3}=10+0.8\,(12.15-10)=11.72$. The variances are $P_{2|3}=1.54$ and $P_{1|3}=1.78$, compared with $2.22$ and $4.00$ for the filter. The first level is revised strongly, because both later observations were higher. By \eqref{eq:loglik}, the log-likelihood is $-\tfrac12\big[\ln(2\pi\cdot9)+\tfrac{16}{9}+\ln(2\pi\cdot7.22)+\tfrac{0.05}{7.22}\big]=-4.82$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) At which date do filter and smoother agree, and why? (b) A strategy sells shares when \emph{smoothed} volatility rises. Its simulated losses in 2008 are small. What is wrong with this evidence?
+\end{checkpoint}
+
+% =====================================================================
+\section{The general form}\label{sec:general}
+
+The local level model has one state. Regression coefficients, returns to a mean and common trends require several. This chapter states the filter in matrix form and explains how a model is checked.
+
+\subsection{Model and filter}
+
+\begin{definition}[Linear Gaussian state-space model]
+\begin{align}
+  \mathbf y_t &= Z_t\boldsymbol\xi_t+\boldsymbol\varepsilon_t, & \boldsymbol\varepsilon_t&\sim N(\mathbf 0,R_t), \label{eq:gobs}\\
+  \boldsymbol\xi_t &= \Trans\boldsymbol\xi_{t-1}+\boldsymbol\eta_t, & \boldsymbol\eta_t&\sim N(\mathbf 0,Q). \label{eq:gstate}
+\end{align}
+\end{definition}
+
+The vector $\boldsymbol\xi_t$ contains the states. The matrix $\Trans$ describes how they evolve and $Z_t$ how they enter the observations. $Z_t$ may change over time as long as it is known in period $t$: in Week 5 it contains the regressors. The derivation of Chapter 2 carries over, with the matrix version of Proposition~\ref{prop:normal}.
+
+\begin{keyresult}[Key result 4.1: Kalman filter in matrix form]
+\begin{align}
+  \hat{\boldsymbol\xi}_{t|t-1}&=\Trans\hat{\boldsymbol\xi}_{t-1|t-1}, & P_{t|t-1}&=\Trans P_{t-1|t-1}\Trans'+Q, \label{eq:gpred}\\
+  \mathbf v_t&=\mathbf y_t-Z_t\hat{\boldsymbol\xi}_{t|t-1}, & F_t&=Z_tP_{t|t-1}Z_t'+R_t, \label{eq:gerr}\\
+  \hat{\boldsymbol\xi}_{t|t}&=\hat{\boldsymbol\xi}_{t|t-1}+K_t\mathbf v_t, & P_{t|t}&=P_{t|t-1}-K_tZ_tP_{t|t-1}, \label{eq:gupd}
+\end{align}
+with $K_t=P_{t|t-1}Z_t'F_t^{-1}$. The log-likelihood is $\ell=-\frac12\sum_t\big[\ln|2\pi F_t|+\mathbf v_t'F_t^{-1}\mathbf v_t\big]$.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+With $Z_t=\Trans=1$ the equations reduce to those of Chapter 2. One observation can now update several states. The covariance in $P_{t|t-1}Z_t'$ determines how the surprise is divided among them. A state that is not directly observed is still updated if it is correlated with one that is.
+
+\subsection{Writing a model in state-space form}
+
+The task is to find states such that \eqref{eq:gstate} has only one lag and \eqref{eq:gobs} has none. Consider a level that returns to an unknown mean, observed with noise:
+\begin{equation}\label{eq:ar}
+  y_t=\xi_t+\varepsilon_t, \qquad \xi_t=\mu+\phi(\xi_{t-1}-\mu)+\eta_t, \qquad |\phi|<1 .
+\end{equation}
+The constant $\mu$ does not fit into \eqref{eq:gstate} directly. We use the deviation $\xi_t-\mu$ as the first state and $\mu$ as the second, which never changes:
+\begin{equation}\label{eq:arss}
+  y_t=\begin{pmatrix}1&1\end{pmatrix}\begin{pmatrix}\xi_t-\mu\\\mu\end{pmatrix}+\varepsilon_t, \qquad
+  \begin{pmatrix}\xi_t-\mu\\\mu\end{pmatrix}=\begin{pmatrix}\phi&0\\0&1\end{pmatrix}\begin{pmatrix}\xi_{t-1}-\mu\\\mu\end{pmatrix}+\begin{pmatrix}\eta_t\\0\end{pmatrix} .
+\end{equation}
+The filter then estimates the mean together with the deviation. The parameter $\phi$ is estimated by maximum likelihood with the variances. The forecast is $\mu+\phi^h(\xi_t-\mu)$, evaluated at the filtered states: it returns to the mean, whereas the forecast \eqref{eq:forecast} of the local level model remains constant.
+
+\subsection{Several measurements of one state}
+
+A second use of the matrix form is the combination of sources. Suppose that two series measure the same level with independent noise, for example the volatility computed from past returns and the volatility implied by option prices:
+\begin{equation}\label{eq:two}
+  \begin{pmatrix}y_{1t}\\y_{2t}\end{pmatrix}=\begin{pmatrix}1\\1\end{pmatrix}\xi_t+\begin{pmatrix}\varepsilon_{1t}\\\varepsilon_{2t}\end{pmatrix}, \qquad R=\begin{pmatrix}\sigma_1^2&0\\0&\sigma_2^2\end{pmatrix} .
+\end{equation}
+The state equation is \eqref{eq:state}. We can update with $y_{1t}$ first and then with $y_{2t}$, without a prediction step in between. Each update adds a precision, as shown after Key result 2.1, so
+\begin{equation}\label{eq:prec}
+  \frac1{P_{t|t}}=\frac1{P_{t|t-1}}+\frac1{\sigma_1^2}+\frac1{\sigma_2^2}, \qquad
+  \hat\xi_{t|t}=P_{t|t}\Big(\frac{\hat\xi_{t|t-1}}{P_{t|t-1}}+\frac{y_{1t}}{\sigma_1^2}+\frac{y_{2t}}{\sigma_2^2}\Big) .
+\end{equation}
+The estimate is an average of the prediction and the two measurements, each weighted by its precision. A poor measurement receives a small weight but never harms the estimate, provided that its noise variance is known. If one series is missing in a period, its row is removed and the filter continues with the other. This makes the method suitable for data with gaps or with different frequencies.
+
+\subsection{Initial conditions}
+
+A stationary state starts from its unconditional distribution. For $\xi_t-\mu$ in \eqref{eq:ar} this is mean zero and variance $\sigma_\eta^2/(1-\phi^2)$. A random walk or an unknown constant has no such distribution and receives a very large initial variance, for example $10^7$ when the data are of order one. The likelihood contributions of the first observations are then dominated by this arbitrary number. As many observations as there are such states are left out of the sum \citep{durbin2012}.
+
+\subsection{Checking the model}
+
+If the model is correct, the standardised prediction errors
+\begin{equation}\label{eq:std}
+  e_t=\frac{v_t}{\sqrt{F_t}}
+\end{equation}
+are independent standard normal variables. Three properties can be tested as in EMiF I. Autocorrelation, tested with the Ljung-Box statistic $Q(h)$, shows that the state equation is wrong. With $w$ estimated parameters, $Q(h)$ is compared with a $\chi^2_{h-w+1}$ distribution \citep{durbin2012}. Changing variance shows that $\sigma_\varepsilon^2$ or $\sigma_\eta^2$ is not constant. Large individual values show outliers or fat tails.
+
+Normality matters less than it may seem. Without it, the filter no longer gives the conditional mean, but it remains the best \emph{linear} estimate of the state \citep{durbin2012}. The intervals, however, are then only approximate, and a linear rule reacts to an extreme observation with the same gain as to an ordinary one.
+
+\begin{illustration}
+Model \eqref{eq:arss} with $\phi=0.9$ has the predicted states $(2,\,10)'$ and $P_{t|t-1}=\operatorname{diag}(1,\,0.25)$. The noise variance is $R=0.75$. The prediction of $y_t$ is $12$. The observation $y_t=13$ gives $v_t=1$ and $F_t=1+0.25+0.75=2$. The gain is $K_t=(1,\,0.25)'/2=(0.5,\,0.125)'$, and the updated states are $(2.5,\,10.125)'$. Half of the surprise is attributed to the current deviation, one eighth to the long-run mean and the remaining three eighths to noise. The updated forecast for the next period is $10.125+0.9\times2.5=12.375$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Name $Z_t$, $\Trans$, $Q$, $R_t$ and $\boldsymbol\xi_t$ for the local level model. (b) The standardised errors of a model have an autocorrelation of $0.4$ at lag 1. Does the filter react too strongly or too weakly to new observations?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+Local level model and signal-to-noise ratio & \eqref{eq:obs}, \eqref{eq:state}, \eqref{eq:q} \\
+Autocorrelation of the changes identifies $q$ & \eqref{eq:rho} \\
+Kalman filter: prediction, error, updating & \eqref{eq:pred}, \eqref{eq:v}, \eqref{eq:update} \\
+Steady-state gain and EWMA & \eqref{eq:kinf}, \eqref{eq:ewma} \\
+Likelihood from prediction errors & \eqref{eq:loglik} \\
+Smoother: uses the whole sample & \eqref{eq:smooth} \\
+Several measurements of one state & \eqref{eq:prec} \\
+General form and standardised errors & \eqref{eq:gpred}--\eqref{eq:gupd}, \eqref{eq:std} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: what is the trend in market volatility?}\label{sec:case}
+
+\subsection{The question}
+
+A pension fund lowers its equity weight when volatility rises. \citet{moreira2017} study portfolios of this kind and report that they improved risk-adjusted returns in US data. The volatility measured in a single month is noisy, and a fund that reacts to noise trades too much. We ask how much of a change in monthly volatility is a lasting change in risk, and how much is noise.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week04\_data.xlsx} contains the realised volatility of the US stock market for \CaseT\ months from January 1990 to October 2026. It is the square root of 252 times the average squared daily return of the month, in percent per year. The data are real and are computed from the daily returns of \citet{frenchdata}. The median is \RvMedian\%, the lowest value \RvMin\% (\RvMinDate) and the highest \RvMax\% (\RvMaxDate). We model the logarithm $y_t$: volatility is positive, and its movements are roughly proportional to its level.
+
+Even with constant volatility within a month, a value computed from about 21 daily returns is an estimate. For normal returns, the standard error of its logarithm is about $1/\sqrt{2\times21}=\IdealNoise$, that is, about 15\% of the level \citep{barndorff2002}. This is a benchmark for $\sigma_\varepsilon$. All results below are produced by the notebook \texttt{week04\_case\_study.ipynb}.
+
+\subsection{How much is noise?}
+
+The monthly changes of $y_t$ have a standard deviation of \DySd\ and a first autocorrelation of $\DyRho$. The negative sign indicates noise. \Cref{tab:models} reports the maximum likelihood estimates; we discuss the first column here. The noise has a standard deviation of \SigE, clearly above the benchmark of \IdealNoise. Months contain events, such as a sudden fall in prices, that raise volatility for some days and disappear without a lasting effect. The level shock has a standard deviation of \SigH, or about 18\% per month.
+
+\begin{table}[H]
+\centering\small
+\caption{Two state-space models for the logarithm of monthly realised volatility, January 1990 to October 2026. Standard errors in parentheses. Source of the data: \citet{frenchdata}.}\label{tab:models}
+\input{tables/case_models.tex}
+\end{table}
+
+The signal-to-noise ratio is $\hat q=\Qhat$ with a 95\% interval from \QLo\ to \QHi. By \eqref{eq:kinf} the steady-state gain is \KInf, with an interval from \KLo\ to \KHi. \textbf{About half of a surprise in monthly volatility is lasting and half is noise.} Applied to the changes in \eqref{eq:acov}, the noise accounts for \NoiseShare\% of their variance. The simple formula \eqref{eq:rho} would give a larger ratio of \MomQ. It uses a single autocorrelation, whereas the likelihood uses the complete dynamics.
+
+\subsection{Real time and hindsight}
+
+\Cref{fig:levels} shows the observed, filtered and smoothed values. The filter reaches its steady state after about five months. In October 2026, realised volatility is \LastRv\% and the filtered level \LastF\%, with a 95\% interval from \LastLo\% to \LastHi\%. Even with a good model, the current level of risk is known only within wide limits.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_levels.pdf}
+\caption{Realised, filtered and smoothed volatility of the US market, logarithmic scale. Top: complete sample. Bottom: June 2007 to June 2010. Source of the data: \citet{frenchdata}.}\label{fig:levels}
+\end{figure}
+
+The two estimates differ most before crises. For August 2008, the filter gives \AugF\% and the smoother \AugS\%. The smoother has seen the following months, in which volatility reached \OctRv\%. The value of \AugS\% was not available to anyone in August 2008. In February 2020 the difference is \FebF\% against \FebS\%. A plot of the smoothed series suggests that risk rose before each crisis. This is a property of the method, not a warning that could have been used.
+
+\subsection{Is the model adequate?}
+
+\Cref{fig:errors} shows the standardised errors. Two assumptions fail. The Ljung-Box statistic for 12 lags is \LbQ\ ($p$-value \LbP), mainly because of negative autocorrelation at lags three and four ($\AcfFour$ at lag four). The model expects volatility to remain high after an increase, but on average it falls back. The errors are also skewed (\ErrSkew) with a kurtosis of \ErrKurt: \NumBig\ exceed $+3$ and none is below $-3$. The largest, \BigErr\ in \BigErrDate, is practically impossible under a normal distribution. Volatility rises suddenly and falls slowly.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/case_errors.pdf}
+\caption{Left: standardised prediction errors of the local level model. Right: their autocorrelations with 95\% limits.}\label{fig:errors}
+\end{figure}
+
+\subsection{A level that returns to its mean}
+
+The autocorrelation suggests model \eqref{eq:ar}. The second column of \cref{tab:models} shows an estimate of $\hat\phi=\PhiHat$ (\PhiSe). Deviations from the mean of \MuHat\% have a half-life of about \PhiHalf\ months. The log-likelihood rises from $\LogLikLevel$ to $\LogLikAr$, and the errors no longer show significant autocorrelation ($p$-value \LbPAr). As in Week 1, the value $\phi=1$ lies on the boundary of the stationary region, so the usual $\chi^2$ distribution for twice this difference does not apply.
+
+\Cref{tab:forecast} compares forecasts for the \NumForecasts\ months from January 2008. All parameters are estimated with data up to December 2007. One month ahead, both filters forecast better than the last observation and than simple averages; the gain over the last observation is \GainOne\% for the random-walk level. Twelve months ahead, the random-walk level is worse than the average of all past months, because it extends every crisis into the future. The mean-reverting model performs better, but does not beat the simple average either.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Root mean squared error of forecasts of the logarithm of realised volatility, target months January 2008 to October 2026. Parameters estimated with data up to December 2007.}\label{tab:forecast}
+\input{tables/case_forecast.tex}
+\end{table}
+
+\subsection{Interpretation: the equity weight of the fund}
+
+The fund aims at a portfolio volatility of 10\%. Its equity weight for the next month is 10\% divided by current volatility, and at most 100\%. \Cref{tab:fund} compares three signals from January 2008, again with parameters estimated up to 2007. The filtered signal reduces annual turnover from \TurnRaw\% to \TurnFilter\% of the portfolio, a reduction of \TurnCut\%, while average volatility remains similar.
+
+\begin{table}[tbp]
+\centering\small
+\caption{A volatility target of 10\% with three signals, January 2008 to October 2026. Turnover: sum of absolute changes of the weight per year. Distance: root mean squared difference between the realised volatility of the portfolio and 10\%, in percentage points.}\label{tab:fund}
+\input{tables/case_fund.tex}
+\end{table}
+
+\Cref{fig:weights} shows the two feasible weights. The raw weight changes by more than twenty points in \JumpRaw\% of the months, the filtered weight in \JumpFilter\%. For April 2020, after the collapse of share prices in March, the raw signal gives a weight of \AprRaw\% and the filtered signal \AprFilter\%. For November 2008 the weights are \NovRaw\% and \NovFilter\%. The filtered weight reacts less at the start of a crisis and recovers later.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/case_weights.pdf}
+\caption{Equity weight of a fund with a volatility target of 10\%, based on the realised volatility of the last month and on the filtered volatility. Source of the data: \citet{frenchdata}.}\label{fig:weights}
+\end{figure}
+
+The reduction has a price. The realised volatility of the fund is further from its target with the filter (\MissFilter\ points) than with the raw signal (\MissRaw). In a crisis, the filter treats a part of a genuine increase as noise and reduces the equity weight more slowly. A constant gain cannot distinguish a noisy month from the start of a crisis. The smoothed signal appears best on both criteria, but it uses future data and is not available.
+
+The answer to the question is therefore conditional. About half of a monthly surprise is lasting, and a filter avoids most of the trading that noise causes. Whether this is worth a slower reaction in crises depends on the trading costs of the fund and on its tolerance for deviations, which this analysis does not include. The random-walk level is suitable for the next month and unsuitable for the next year.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item Should the level of volatility follow a random walk or return to a mean? Which evidence in this chapter supports each answer?
+  \item The GARCH model of EMiF I also gives a volatility for each date. Which information does it use, and what plays the role of the gain?
+  \item The largest errors occur in crises. Should the fund react more or less strongly to such observations than the filter does?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

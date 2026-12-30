@@ -1,0 +1,489 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{}{Empirical Methods in Finance II}
+\setdocument{Week 1}{Lecture notes}
+
+\title{\textbf{Week 1: Unit Roots and Cointegration}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W1.\arabic*,leftmargin=3.2em]
+  \item Derive the properties of an integrated series and test for a unit root (Bloom: Apply; serves CLO1).
+  \item Explain why a regression between unrelated trending series misleads (Bloom: Analyse; serves CLO1).
+  \item Test for cointegration with the Engle--Granger procedure and assess its robustness (Bloom: Evaluate; serves CLO1, CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+Empirical Methods in Finance I (EMiF I) introduced stationarity (Week 2), ordinary least squares and Newey--West standard errors (Week 3), and the AR(1) model (Week 4). There, prices and yields were transformed into changes before they were modelled. This week explains when this transformation is necessary, and when it discards useful information.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols introduced this week. The symbols $T$ (number of observations) and $\phi$ (autoregressive coefficient) keep their meaning from EMiF I.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 1.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Unit or domain \\
+\midrule
+$y_t$ & Series in levels (for example a log price) & unit of the series \\
+$u_t$, $\sigma_u^2$ & White-noise shock and its variance & unit of $y_t$; squared \\
+$\mu$ & Drift: average change per period & unit of $y_t$ \\
+$\Delta y_t$ & First difference, $y_t-y_{t-1}$ & unit of $y_t$ \\
+$I(d)$ & Integrated of order $d$ & $d=0,1,2,\dots$ \\
+$\vartheta$ & Coefficient on $y_{t-1}$ in the Dickey--Fuller regression, $\phi-1$ & real number \\
+$\zeta_j$, $p$ & Coefficients on lagged changes; number of lagged changes & real; integer \\
+$\hat\omega^2$, $L$ & Estimated long-run variance; its number of lags & squared unit; integer \\
+$\mathbf y_t$, $\mathbf b$ & Vector of series; cointegrating vector & \\
+$b$, $e_t$ & Slope of the long-run relation; deviation from it & unit of $y_{1t}$ \\
+$DW$ & Durbin--Watson statistic & between 0 and 4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Integrated series}\label{sec:integrated}
+
+This chapter defines the random walk, derives its moments and compares it with a stationary AR(1). The comparison shows what is at stake when we ask whether a series has a unit root.
+
+\subsection{The random walk}
+
+\begin{definition}[Random walk with drift]\label{def:rw}
+A series follows a random walk with drift $\mu$ if each value equals the previous value plus a constant and an unpredictable shock:
+\begin{equation}\label{eq:rw}
+  y_t=\mu+y_{t-1}+u_t, \qquad t=1,2,\dots
+\end{equation}
+The starting value $y_0$ is given. If $\mu=0$, the series is a random walk without drift.
+\end{definition}
+
+\begin{assumption}[White noise]\label{ass:wn}
+The shocks have mean zero, $\E[u_t]=0$, constant variance, $\Var(u_t)=\sigma_u^2$, and are uncorrelated over time, $\Cov(u_t,u_s)=0$ for $t\neq s$.
+\end{assumption}
+
+We solve \eqref{eq:rw} by repeated substitution. Replacing $y_{t-1}$ by its own definition, then $y_{t-2}$, and so on until the starting value, gives
+\begin{align}
+  y_t &= \mu+(\mu+y_{t-2}+u_{t-1})+u_t = 2\mu+y_{t-2}+u_{t-1}+u_t \notag\\
+      &= \dots = y_0+\mu t+\sum_{s=1}^{t}u_s. \label{eq:rw-sum}
+\end{align}
+The level is therefore the sum of three parts: the starting value, a linear trend and the sum of all past shocks. The sum $\sum_{s=1}^{t}u_s$ is called a \emph{stochastic trend}. Its shocks all have weight one, however old they are.
+
+Taking expectations of \eqref{eq:rw-sum} for a given $y_0$, and using $\E[u_s]=0$, gives the mean
+\begin{equation}\label{eq:rw-mean}
+  \E[y_t\mid y_0]=y_0+\mu t.
+\end{equation}
+The variance follows because the shocks are uncorrelated, so that the variance of their sum is the sum of their variances:
+\begin{equation}\label{eq:rw-var}
+  \Var(y_t\mid y_0)=\Var\Big(\sum_{s=1}^{t}u_s\Big)=\sum_{s=1}^{t}\Var(u_s)=t\,\sigma_u^2.
+\end{equation}
+For the covariance with the value $k$ periods earlier, only the shocks that both sums share contribute, and there are $t-k$ of them:
+\begin{equation}\label{eq:rw-cov}
+  \Cov(y_t,y_{t-k}\mid y_0)=(t-k)\,\sigma_u^2, \qquad 0\le k<t.
+\end{equation}
+Dividing the covariance by the two standard deviations, $\sigma_u\sqrt t$ and $\sigma_u\sqrt{t-k}$, gives the correlation
+\begin{equation}\label{eq:rw-corr}
+  \operatorname{Corr}(y_t,y_{t-k}\mid y_0)=\frac{(t-k)\,\sigma_u^2}{\sigma_u\sqrt t\;\sigma_u\sqrt{t-k}}=\sqrt{\frac{t-k}{t}}=\sqrt{1-\frac kt} .
+\end{equation}
+For a fixed $k$ it approaches one as $t$ grows. The sample autocorrelations of a random walk are therefore high at all short lags and decline very slowly, which is often the first sign of a unit root in a plot.
+
+A stationary series has a constant mean, a constant variance and autocovariances that depend only on the distance $k$ (EMiF I, Week 2). The random walk violates all three conditions when $\mu\neq0$, and the last two when $\mu=0$.
+
+\begin{keyresult}[Key result 1.1: moments of a random walk]
+\begin{equation*}
+  \E[y_t\mid y_0]=y_0+\mu t, \qquad \Var(y_t\mid y_0)=t\,\sigma_u^2, \qquad \Cov(y_t,y_{t-k}\mid y_0)=(t-k)\,\sigma_u^2 .
+\end{equation*}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The mean moves along a straight line with slope $\mu$. The variance grows in proportion to time, so the uncertainty about a value $t$ periods ahead, measured by the standard deviation, grows with $\sqrt t$. The variance has no upper limit, and the series has no level to which it returns. If $\sigma_u^2=0$, only the straight line remains.
+
+\subsection{Comparison with a stationary AR(1)}
+
+Consider the AR(1) model without constant, $y_t=\phi y_{t-1}+u_t$. The same substitution gives
+\begin{equation}\label{eq:ar-sum}
+  y_t=\phi^{t}y_0+\sum_{s=1}^{t}\phi^{\,t-s}u_s .
+\end{equation}
+A shock that occurred $k$ periods ago now has weight $\phi^k$. If $|\phi|<1$, this weight goes to zero and shocks are temporary. If $\phi=1$, the weight is one for every $k$ and shocks are permanent. This is the origin of the name \emph{unit root}: the coefficient $\phi$, which is the root of the autoregressive polynomial, equals one.
+
+The variance shows the same contrast. Summing the squared weights in \eqref{eq:ar-sum} gives a geometric series,
+\begin{equation}\label{eq:ar-var}
+  \Var(y_t\mid y_0)=\sigma_u^2\sum_{j=0}^{t-1}\phi^{2j}=\sigma_u^2\,\frac{1-\phi^{2t}}{1-\phi^2}\ \longrightarrow\ \frac{\sigma_u^2}{1-\phi^2} \quad\text{as } t\to\infty, \qquad |\phi|<1 .
+\end{equation}
+The variance of a stationary AR(1) converges to a finite value. The closer $\phi$ is to one, the larger this value and the longer the convergence. \Cref{fig:paths} (left) shows both cases for the same shocks.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/theory_paths.pdf}
+\caption{Simulated series built from the same 200 standard normal shocks. Left: a random walk ($\phi=1$) and a stationary AR(1) with $\phi=0.8$. Right: the same two series plus the trend $\mu t$ with $\mu=0.15$. The stationary series returns to its mean or trend line; the random walk does not. Simulated data.}\label{fig:paths}
+\end{figure}
+
+\subsection{Order of integration and types of trend}
+
+\begin{definition}[Order of integration]\label{def:order}
+A series is integrated of order $d$, written $y_t\sim I(d)$, if it must be differenced $d$ times to become stationary. A stationary series is $I(0)$. A random walk is $I(1)$, because $\Delta y_t=\mu+u_t$ is stationary.
+\end{definition}
+
+A series can also grow without a unit root. The \emph{trend-stationary} model adds a stationary deviation $\nu_t$ to a deterministic line,
+\begin{equation}\label{eq:ts}
+  y_t=\alpha+\mu t+\nu_t, \qquad \nu_t\sim I(0).
+\end{equation}
+The right panel of \cref{fig:paths} shows that \eqref{eq:rw-sum} and \eqref{eq:ts} can look alike. They differ in the deviation from the line: it is a sum of all shocks in the first case and a temporary movement in the second. The two models also need different treatment. Subtracting a trend line makes \eqref{eq:ts} stationary, but leaves $\sum_s u_s$ in \eqref{eq:rw-sum}. Taking first differences makes \eqref{eq:rw-sum} stationary. Applied to \eqref{eq:ts}, it gives $\Delta y_t=\mu+\nu_t-\nu_{t-1}$, which is stationary too, but contains an artificial negative dependence between successive changes.
+
+\begin{illustration}
+Let $y_0=10$, $\mu=0.5$ and $\sigma_u=1$. The first five shocks are $1.0$, $-0.5$, $0.8$, $0.3$ and $-1.1$. Applying \eqref{eq:rw} period by period gives $y_1=10+0.5+1.0=11.5$, $y_2=11.5$, $y_3=12.8$, $y_4=13.6$ and $y_5=13.0$. Equation \eqref{eq:rw-sum} gives the last value directly: $10+0.5\times5+(1.0-0.5+0.8+0.3-1.1)=13.0$. Seen from period 0, the expected value of $y_5$ is $12.5$ and its standard deviation is $\sqrt5\approx2.24$. In period 20 the expected value is $20$ and the standard deviation $\sqrt{20}\approx4.47$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) A shock of size one occurs today. What is its effect on the level ten periods later if $\phi=0.95$, and if $\phi=1$? (b) Which transformation makes a trend-stationary series stationary without creating artificial dependence?
+\end{checkpoint}
+
+% =====================================================================
+\section{Unit-root tests}\label{sec:tests}
+
+Chapter 1 showed that the difference between $\phi=1$ and $\phi<1$ decides whether shocks are permanent. This chapter derives a test of $\phi=1$, explains why its critical values are unusual, and adds a second test with the opposite null hypothesis.
+
+\subsection{The Dickey--Fuller regression}
+
+Start from an AR(1) with a constant, $y_t=c+\phi y_{t-1}+u_t$. Subtracting $y_{t-1}$ from both sides gives
+\begin{equation}\label{eq:df}
+  \Delta y_t=c+\vartheta\,y_{t-1}+u_t, \qquad \vartheta=\phi-1 .
+\end{equation}
+The hypothesis of a unit root, $\phi=1$, becomes $\vartheta=0$. The test of \citet{dickey1979} estimates \eqref{eq:df} by OLS and uses the $t$ statistic
+\begin{equation}\label{eq:df-t}
+  t_{\vartheta}=\frac{\hat\vartheta}{\mathrm{SE}(\hat\vartheta)}, \qquad H_0:\vartheta=0 \ \text{(unit root)}, \qquad H_1:\vartheta<0 \ \text{(stationary)} .
+\end{equation}
+The alternative is one-sided. A negative $\vartheta$ means that a high level is followed on average by a fall, which is return to the mean. A positive $\vartheta$ would mean an explosive series.
+
+The statistic looks familiar, but its distribution under $H_0$ is not. The usual argument for a $t$ or normal distribution requires that the average of the squared regressor settles at a constant in large samples. By \eqref{eq:rw-var}, the regressor $y_{t-1}$ has a variance that grows with $t$ when $H_0$ is true, so no such constant exists. The limiting distribution was derived by Dickey and Fuller; a full treatment is given by \citet[chapter 17]{hamilton1994}. \Cref{fig:df} shows it by simulation. The distribution lies to the left of the standard normal distribution. Its 5\% quantile is $\SimDfQuantile$, not $-1.645$. A researcher who used the normal value would reject a true unit root in \SimDfSize\ of samples instead of 5\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/theory_df.pdf}
+\caption{Distribution of the Dickey--Fuller $t$ statistic in \eqref{eq:df-t} under the null hypothesis, from 100,000 simulated random walks with $T=100$, and the standard normal density. The dashed lines mark the 5\% quantiles. Simulated data.}\label{fig:df}
+\end{figure}
+
+\subsection{Deterministic terms and critical values}
+
+The distribution also depends on the deterministic terms in the regression. With a linear trend the regression is
+\begin{equation}\label{eq:df-trend}
+  \Delta y_t=c+\mu t+\vartheta\,y_{t-1}+u_t ,
+\end{equation}
+and the critical values are lower still. The choice follows from the alternative hypothesis that is plausible for the series. If the series visibly grows, the alternative is trend stationarity, \eqref{eq:ts}, and the trend must be included; without it, a regression cannot describe a stationary series that grows, and the test has no power. If the series has no visible trend, a constant is sufficient, and an unnecessary trend reduces power. \Cref{tab:crit} gives the critical values. Its last three columns are explained in Chapter 4.
+
+\begin{table}[H]
+\centering\small
+\caption{Critical values of unit-root and cointegration tests. The first two blocks apply to a single series, with a constant (equation \ref{eq:df}) and with a constant and a trend (equation \ref{eq:df-trend}). The third applies to the residuals of a regression with a constant and one regressor (Chapter 4). $H_0$ is rejected if the statistic is \emph{below} the critical value. Source: response surfaces of \citet{mackinnon1996}, computed with \texttt{statsmodels}.}\label{tab:crit}
+\input{tables/theory_crit.tex}
+\end{table}
+
+\subsection{The augmented test}
+
+Equation \eqref{eq:df} assumes that the shocks are uncorrelated. If changes are autocorrelated, the critical values no longer apply. The solution is to add lagged changes. Consider an AR(2),
+\begin{equation}\label{eq:ar2}
+  y_t=c+\phi_1y_{t-1}+\phi_2y_{t-2}+u_t .
+\end{equation}
+Subtract $y_{t-1}$ from both sides, then add and subtract $\phi_2y_{t-1}$ on the right:
+\begin{align}
+  \Delta y_t &= c+(\phi_1-1)\,y_{t-1}+\phi_2y_{t-1}-\phi_2y_{t-1}+\phi_2y_{t-2}+u_t \notag\\
+             &= c+(\phi_1+\phi_2-1)\,y_{t-1}-\phi_2\,\Delta y_{t-1}+u_t . \label{eq:adf-ar2}
+\end{align}
+This has the form of \eqref{eq:df} with one additional regressor, $\Delta y_{t-1}$. The same steps for an autoregression of order $p+1$ give the augmented Dickey--Fuller (ADF) regression.
+
+\begin{keyresult}[Key result 2.1: the ADF test]
+\begin{equation}\label{eq:adf}
+  \Delta y_t=c+\mu t+\vartheta\,y_{t-1}+\sum_{j=1}^{p}\zeta_j\,\Delta y_{t-j}+u_t ,
+\end{equation}
+with the trend term only if the series grows. Reject $H_0:\vartheta=0$ (unit root) if $t_\vartheta$ is below the critical value in \cref{tab:crit}.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+The coefficient $\vartheta$ measures the share of a deviation that is corrected in one period: with $p=0$ and $\vartheta=-0.2$, one fifth of the gap closes each period. At $\vartheta=0$ there is no correction. The lagged changes have no direct role in the hypothesis; they absorb autocorrelation so that $u_t$ is white noise. Their coefficients $\zeta_j$ have the usual normal distribution in large samples. The number $p$ is chosen by an information criterion such as that of Akaike (AIC). Too few lags distort the size of the test; too many reduce its power.
+
+\begin{illustration}
+Take the eight observations 2.0, 2.6, 2.3, 3.1, 2.9, 3.4, 3.0 and 3.6 and use \eqref{eq:df}. There are seven pairs $(y_{t-1},\Delta y_t)$, with means $\bar y_{-1}=\ToyLagMean$ and $\overline{\Delta y}=\ToyDiffMean$. The sum of squares and the sum of cross-products are
+\begin{equation*}
+  \sum_t(y_{t-1}-\bar y_{-1})^2=\ToySxx, \qquad \sum_t(y_{t-1}-\bar y_{-1})(\Delta y_t-\overline{\Delta y})=\ToySxy .
+\end{equation*}
+Hence $\hat\vartheta=\ToySxy/\ToySxx=\ToyTheta$ and $\hat c=\ToyDiffMean+0.622\times\ToyLagMean=\ToyC$. The residual sum of squares is \ToyRss, so that $\mathrm{SE}(\hat\vartheta)=\sqrt{(\ToyRss/5)/\ToySxx}=\ToySe$ and $t_\vartheta=\ToyT$. This is above $-2.99$, the 5\% value for $T=25$, and the exact value for so few observations is lower still. The unit root is not rejected, although $\hat\phi=1+\hat\vartheta$ is only $0.378$: eight observations contain little information.
+\end{illustration}
+
+\subsection{Power and a test with the opposite null}
+
+A test that does not reject has not proved its null hypothesis. \Cref{tab:power} shows how often the Dickey--Fuller test detects a series that is stationary. With $T=100$ and $\phi=0.95$, it does so in only \SimPowerLow\ of samples. A slowly returning series and a random walk are hard to distinguish unless the sample is long.
+
+\begin{table}[H]
+\centering\small
+\caption{Power of the Dickey--Fuller test at the 5\% level: share of simulated stationary AR(1) series for which the unit root is rejected. Regression with a constant and no lagged changes; 20,000 series per cell. Simulated data.}\label{tab:power}
+\input{tables/theory_power.tex}
+\end{table}
+
+A second test reverses the hypotheses. \citet{kwiatkowski1992} (KPSS) take stationarity as the null. Let $\hat e_t=y_t-\bar y$ be the deviation from the mean (or from an estimated trend line), and let $\hat\omega^2$ be the Newey--West estimate of the long-run variance,
+\begin{equation}\label{eq:lrv}
+  \hat\omega^2=\hat\gamma_0+2\sum_{k=1}^{L}\Big(1-\frac{k}{L+1}\Big)\hat\gamma_k, \qquad \hat\gamma_k=\frac1T\sum_{t=k+1}^{T}\hat e_t\hat e_{t-k} .
+\end{equation}
+The statistic is based on the partial sums of the deviations:
+\begin{equation}\label{eq:kpss}
+  \mathrm{KPSS}=\frac{1}{T^2\,\hat\omega^2}\sum_{t=1}^{T}\Big(\sum_{s=1}^{t}\hat e_s\Big)^2, \qquad H_0:\ y_t \text{ is stationary} .
+\end{equation}
+If the series is stationary, positive and negative deviations alternate and the partial sums stay small. If it has a unit root, deviations keep the same sign for long periods, the partial sums become large, and so does the statistic. $H_0$ is rejected for \emph{high} values. The 5\% critical value is 0.463 with a constant and 0.146 with a trend. The roles of the two factors in \eqref{eq:kpss} can be checked with the orders of magnitude of Chapter 1. If $\hat e_t$ is stationary, its partial sum behaves like the stochastic trend in \eqref{eq:rw-sum}: its square is of order $t$, the sum of the squares is of order $T^2$, and division by $T^2$ gives a statistic that settles down. If $\hat e_t$ is $I(1)$, its partial sums are of a higher order, and the statistic grows with $T$. The estimate $\hat\omega^2$ removes the scale of the series and its short-run autocorrelation.
+
+The result depends on $L$, and with small $L$ the test rejects too often when a stationary series is very persistent.
+
+Used together, the tests give four possible outcomes. If ADF rejects and KPSS does not, the evidence favours $I(0)$. If KPSS rejects and ADF does not, it favours $I(1)$. If neither rejects, the data are not informative. If both reject, neither simple model describes the series well, for example because its mean has changed.
+
+\subsection{A procedure for applied work}
+
+The elements of this chapter combine into five steps.
+\begin{enumerate}
+  \item Plot the series and its first difference. Decide whether the series grows; this determines whether \eqref{eq:adf} includes a trend.
+  \item Choose the number of lagged changes $p$ by AIC, starting from a maximum that suits the sample size, and check that the residuals are not autocorrelated.
+  \item Test the level with ADF and KPSS, using the critical values for the chosen deterministic terms.
+  \item If a unit root is not rejected, repeat the tests on the first difference, now without a trend. If the difference is stationary, the series is $I(1)$. If not, it may be $I(2)$, which is rare for the series used in finance.
+  \item Report the choices made in steps 1 and 2 with the result, and show whether the conclusion survives other reasonable choices.
+\end{enumerate}
+The last step matters because the test statistic can change considerably with $p$. A conclusion that holds for only one lag length is weak evidence.
+
+\begin{checkpoint}
+(a) A series has $t_\vartheta=-2.5$ in a regression with a constant and $T=100$. What do you conclude, and what would you wrongly conclude with the normal critical value? (b) Why is failure to reject not proof of a unit root?
+\end{checkpoint}
+
+% =====================================================================
+\section{Spurious regression}\label{sec:spurious}
+
+Chapters 1 and 2 concerned one series. This chapter regresses one $I(1)$ series on another that is unrelated to it, and shows why the usual statistics then indicate a relation that does not exist.
+
+\subsection{Two independent random walks}
+
+Let $y_{1t}$ and $y_{2t}$ be two random walks without drift whose shocks are independent of each other, and consider the regression
+\begin{equation}\label{eq:spur}
+  y_{1t}=a+b\,y_{2t}+e_t .
+\end{equation}
+The true relation is $b=0$. Setting $b=0$ in \eqref{eq:spur} gives $e_t=y_{1t}-a$: the error is itself a random walk. The regression therefore violates the assumption that the errors are uncorrelated, and violates it in an extreme way, because by \eqref{eq:rw-corr} the correlation between successive errors approaches one.
+
+The consequence for the $t$ statistic can be seen by comparing orders of magnitude. The conventional formula is
+\begin{equation}\label{eq:spur-t}
+  t_{\hat b}=\frac{\hat b}{\sqrt{s^2\big/\sum_t(y_{2t}-\bar y_2)^2}}, \qquad s^2=\frac{1}{T-2}\sum_{t=1}^{T}\hat e_t^2 .
+\end{equation}
+Consider the sum of squares of a random walk that starts at zero. Using \eqref{eq:rw-var} and $\sum_{t=1}^{T}t=T(T+1)/2$,
+\begin{equation}\label{eq:ssq}
+  \E\Big[\sum_{t=1}^{T}y_{2t}^2\Big]=\sum_{t=1}^{T}t\,\sigma_u^2=\frac{T(T+1)}{2}\,\sigma_u^2 .
+\end{equation}
+The sum grows with $T^2$, while for a stationary variable it would grow with $T$. Subtracting the mean changes the constant but not the order. Since $\hat e_t$ also behaves like a random walk, $\sum_t\hat e_t^2$ grows with $T^2$ as well, and $s^2$ grows with $T$. The conventional standard error in \eqref{eq:spur-t} is then of order $\sqrt{T/T^2}=1/\sqrt T$. The estimate $\hat b$ is a ratio of two sums that both grow with $T^2$. It does not converge to zero but remains random, however long the sample. The ratio of $\hat b$ to its standard error therefore grows with $\sqrt T$.
+
+\begin{keyresult}[Key result 3.1: spurious regression]
+If $y_{1t}$ and $y_{2t}$ are independent $I(1)$ series, then in regression \eqref{eq:spur}
+\begin{equation*}
+  \hat b \text{ does not converge to } 0, \qquad |t_{\hat b}| \text{ grows with } \sqrt T, \qquad R^2 \text{ does not converge to } 0 .
+\end{equation*}
+\end{keyresult}
+
+\paragraph{Reading the result.}
+The problem was shown by simulation by \citet{granger1974} and derived by \citet{phillips1986}. More data make it worse, not better: the probability of rejecting the true hypothesis $b=0$ approaches one. Robust standard errors with a fixed number of lags do not solve it, because the autocorrelation of the errors does not die out.
+
+\subsection{Size of the problem and warning signs}
+
+\Cref{tab:spurious} reports a simulation. With $T=50$, the true hypothesis is rejected at the nominal 5\% level in \SpurRejSmall\ of samples, and with $T=1000$ in \SpurRejLarge. The median $|t|$ rises from \SpurTSmall\ to \SpurTLarge, that is by a factor close to $\sqrt{1000/50}\approx4.5$, as Key result 3.1 predicts. The $R^2$ exceeds one half in about one sample out of six, whatever the sample size. If the two series also have drifts, their common upward movement makes the $R^2$ much higher.
+
+\begin{table}[H]
+\centering\small
+\caption{Regressions between two independent random walks without drift. Columns 2 to 6 use the levels and column 7 the first differences. ``Reject'' is the share of samples in which $|t|>1.96$. Each row uses 10,000 pairs of series with standard normal shocks. Simulated data.}\label{tab:spurious}
+\input{tables/theory_spurious.tex}
+\end{table}
+
+The Durbin--Watson statistic is a warning sign that every regression output contains. It compares successive residuals:
+\begin{equation}\label{eq:dw}
+  DW=\frac{\sum_{t=2}^{T}(\hat e_t-\hat e_{t-1})^2}{\sum_{t=1}^{T}\hat e_t^2}
+    \approx\frac{2\sum_t\hat e_t^2-2\sum_t\hat e_t\hat e_{t-1}}{\sum_t\hat e_t^2}=2\,(1-\hat\rho_1) .
+\end{equation}
+The approximation expands the square and ignores the first and last terms; $\hat\rho_1$ is the first autocorrelation of the residuals. Uncorrelated residuals give a value near 2, and residuals that behave like a random walk give a value near 0. In \cref{tab:spurious} the median falls towards zero as $T$ grows. A high $R^2$ together with a very low $DW$ is the typical sign of a spurious regression.
+
+The last column shows the first remedy. The first differences of two independent random walks are independent white noise, so a regression between them satisfies the usual assumptions, and the rejection rate is close to 5\%. Differencing is safe, but it can only describe how changes are related. If the levels are related in the long run, this information is lost. The next chapter shows how to distinguish the two cases.
+
+\begin{illustration}
+Suppose that a regression of one trending series on another with $T=100$ gives $\hat b=0.80$, $t_{\hat b}=12$, $R^2=0.60$ and $DW=0.15$. By \eqref{eq:dw}, $\hat\rho_1\approx1-0.15/2=0.925$: the residuals are close to a random walk. The $t$ statistic of 12 cannot be compared with 1.96. \Cref{tab:spurious} shows that values above \SpurTSmall\ are common for unrelated series even with half as many observations. The output does not allow a conclusion about the relation; a test on the residuals is needed.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why does a longer sample not solve the problem? (b) Two regressions have $R^2=0.95$; one has $DW=1.9$ and the other $DW=0.1$. Which one deserves more trust, and why?
+\end{checkpoint}
+
+% =====================================================================
+\section{Cointegration}\label{sec:coint}
+
+Chapter 3 showed what happens when the error of a levels regression is $I(1)$. This chapter studies the opposite case, in which two $I(1)$ series are related so closely that the error is $I(0)$. It defines this property, explains its origin and derives a test.
+
+\subsection{Definition and origin}
+
+\begin{definition}[Cointegration]\label{def:coint}
+The $I(1)$ series collected in the vector $\mathbf y_t$ are cointegrated if there is a vector $\mathbf b\neq\mathbf 0$ such that the linear combination $\mathbf b'\mathbf y_t$ is $I(0)$. The vector $\mathbf b$ is the cointegrating vector \citep{engle1987}.
+\end{definition}
+
+For two series we normalise the first element of the vector to one and write $\mathbf b=(1,-b)'$. Allowing for a constant $a$, the deviation from the long-run relation is
+\begin{equation}\label{eq:coint}
+  e_t=y_{1t}-a-b\,y_{2t}\sim I(0) .
+\end{equation}
+Each series wanders without limit, but the distance between $y_{1t}$ and $a+b\,y_{2t}$ does not.
+
+Cointegration arises when the series share one stochastic trend. Let $w_t=w_{t-1}+u_t$ be a random walk, let $\nu_{1t}$ and $\nu_{2t}$ be stationary, and suppose that
+\begin{equation}\label{eq:common}
+  y_{1t}=a+b\,w_t+\nu_{1t}, \qquad y_{2t}=w_t+\nu_{2t} .
+\end{equation}
+Both series are $I(1)$ because both contain $w_t$. Subtracting $b$ times the second from the first eliminates the trend:
+\begin{equation}\label{eq:common-diff}
+  y_{1t}-b\,y_{2t}=a+b\,w_t+\nu_{1t}-b\,w_t-b\,\nu_{2t}=a+\nu_{1t}-b\,\nu_{2t} ,
+\end{equation}
+which is stationary. Only the coefficient $b$ achieves this. For any other coefficient $\tilde b$, the term $(b-\tilde b)\,w_t$ remains and the combination is $I(1)$. 
+
+This also shows that two series cannot have two different cointegrating relations. Suppose that both $y_{1t}-b\,y_{2t}$ and $y_{1t}-\tilde b\,y_{2t}$ were stationary with $b\neq\tilde b$. Their difference would then be stationary as well:
+\begin{equation}\label{eq:unique}
+  \big(y_{1t}-b\,y_{2t}\big)-\big(y_{1t}-\tilde b\,y_{2t}\big)=(\tilde b-b)\,y_{2t} .
+\end{equation}
+But the right-hand side is a multiple of $y_{2t}$, which is $I(1)$. This is a contradiction, so the vector is unique for two series, apart from its scale. The scale is not determined: if $\mathbf b'\mathbf y_t$ is stationary, so is $\kappa\,\mathbf b'\mathbf y_t$ for any constant $\kappa$, which is why a normalisation is needed.
+
+\subsection{Estimating the relation}
+
+If $b$ is unknown, it is estimated by OLS in the levels regression \eqref{eq:spur}. In Chapter 3 this regression was misleading; under cointegration it is not. To see why, write the estimator as the true value plus an error,
+\begin{equation}\label{eq:super}
+  \hat b-b=\frac{\sum_t(y_{2t}-\bar y_2)\,e_t}{\sum_t(y_{2t}-\bar y_2)^2} .
+\end{equation}
+By \eqref{eq:ssq} the denominator grows with $T^2$. The numerator contains the product of an $I(1)$ and an $I(0)$ variable, and grows only with $T$. The estimation error is thus of order $1/T$, while it is of order $1/\sqrt T$ in a regression between stationary variables. This property is called \emph{superconsistency} \citep{stock1987}. It holds even if $y_{2t}$ is correlated with $e_t$, because the trend of $y_{2t}$ eventually dominates everything else. Two limits remain. In samples of moderate length the bias can still be large, and the usual $t$ statistic of $\hat b$ does not have a normal distribution in general.
+
+\subsection{The Engle--Granger test}
+
+Two series are cointegrated if the error of the long-run relation is $I(0)$, and the relation is spurious if it is $I(1)$. A test therefore applies the ADF regression to the residuals. The procedure of \citet{engle1987} has two steps.
+
+\begin{keyresult}[Key result 4.1: the Engle--Granger procedure]
+Step 1. Estimate the long-run relation by OLS and keep the residuals:
+\begin{equation}\label{eq:eg-one}
+  \hat e_t=y_{1t}-\hat a-\hat b\,y_{2t} .
+\end{equation}
+Step 2. Test the residuals for a unit root:
+\begin{equation}\label{eq:eg-two}
+  \Delta\hat e_t=\vartheta\,\hat e_{t-1}+\sum_{j=1}^{p}\zeta_j\,\Delta\hat e_{t-j}+v_t, \qquad H_0:\vartheta=0 \ \text{(no cointegration)} .
+\end{equation}
+Reject $H_0$ if $t_\vartheta$ is below the Engle--Granger critical value in \cref{tab:crit}.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+The coefficient $\vartheta$ now measures how fast the \emph{deviation} from the long-run relation closes: with $p=0$ and $\vartheta=-0.3$, 30\% of a deviation disappears each period. The two series need not return to any level; only the gap between them does. The second step has no constant because OLS residuals have mean zero. The null hypothesis is the \emph{absence} of cointegration, so evidence is needed to accept a long-run relation. The critical values are lower than those for an observed series: with $T=100$ the 5\% value is $-3.40$ instead of $-2.89$. The reason lies in the first step. OLS chooses $\hat b$ to make the residuals as small as possible, so they look more stationary than the true errors, even when the series are unrelated. A lower critical value compensates for this.
+
+If theory specifies the coefficient, for example $b=1$, no first step is needed. The combination $y_{1t}-y_{2t}$ is then an observed series, and the ADF test of Chapter 2 applies with its own critical values. This test is more powerful if the specified value is correct. If it is wrong, \eqref{eq:common-diff} shows that a stochastic trend remains and the test should not reject.
+
+Three limits of the procedure should be known. In a finite sample, the result can depend on which series is placed on the left. The test assumes that $a$ and $b$ are constant over the whole sample. And for more than two series there can be several long-run relations, which a single regression cannot find; Week 2 treats this case.
+
+\begin{illustration}
+Let the common trend be $w_t=1.0,\,2.0,\,1.5,\,2.5,\,3.0$ for $t=1,\dots,5$. Set $a=1$ and $b=2$ in \eqref{eq:common}, with $\nu_{1t}=0.1,\,-0.1,\,0.2,\,0.0,\,-0.2$ and $\nu_{2t}=0$. Then $y_{2t}=w_t$ and $y_{1t}=3.1,\,4.9,\,4.2,\,6.0,\,6.8$. The combination $y_{1t}-2y_{2t}$ equals $1.1,\,0.9,\,1.2,\,1.0,\,0.8$: it varies around $a=1$ and contains no trend. With the wrong coefficient $\tilde b=1$, the combination is $2.1,\,2.9,\,2.7,\,3.5,\,3.8$, which still follows $w_t$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Three $I(1)$ series are driven by one common stochastic trend. How many different cointegrating relations can you construct from pairs of them? (b) A residual test gives $t_\vartheta=-3.1$ with $T=100$. What do you conclude, and which mistake leads to the opposite conclusion?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+Random walk: level as a sum of shocks; variance grows with $t$ & \eqref{eq:rw-sum}, \eqref{eq:rw-var} \\
+AR(1): shocks fade with $\phi^k$; variance converges & \eqref{eq:ar-sum}, \eqref{eq:ar-var} \\
+ADF test: $H_0$ unit root; reject for low values & \eqref{eq:adf} \\
+KPSS test: $H_0$ stationarity; reject for high values & \eqref{eq:kpss} \\
+Spurious regression: $|t|$ grows with $\sqrt T$; $DW$ goes to zero & \eqref{eq:spur-t}, \eqref{eq:dw} \\
+Cointegration: a stationary combination of $I(1)$ series & \eqref{eq:coint}, \eqref{eq:common-diff} \\
+Engle--Granger test: $H_0$ no cointegration; own critical values & \eqref{eq:eg-one}, \eqref{eq:eg-two} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: do stock prices and dividends share a trend?}\label{sec:case}
+
+\subsection{The question}
+
+An investment committee uses the dividend yield as a valuation anchor. When prices are high relative to dividends, it expects them to fall back and reduces its equity weight. The rule rests on an assumption that this week's tests can examine: log prices and log dividends share a common trend, so that their difference is stationary. The assumption has a theoretical basis. In a present-value model with a stationary discount rate and stationary dividend growth, log prices and log dividends are cointegrated with vector $(1,-1)'$ \citep{campbell1987,campbell1997}. The question is whether the data agree, and whether they still do.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week01\_data.xlsx} contains \CaseT\ annual observations for the United States from 1871 to 2025: $p_t$, the log of the stock index at the end of the year (the S\&P index and its predecessors), and $d_t$, the log of the dividends paid during the year. The data are real, in nominal dollars, and come from \citet{goyaldata}. All results below are produced by the notebook \texttt{week01\_case\_study.ipynb}.
+
+\Cref{fig:series} shows the series. Prices grew by \CaseGrowthP\% per year on average and dividends by \CaseGrowthD\% (log changes). Between 1871 and 1990 the price--dividend ratio varied around a geometric mean of \CasePdEarly, between \CasePdMin\ in \CasePdMinYear\ and \CasePdEarlyMax\ in \CasePdEarlyMaxYear. It then rose to \CasePdMax\ in \CasePdMaxYear, and its mean since 1991 is \CasePdLate. At the end of 2025 it is \CasePdLast, which corresponds to a dividend yield of \CaseYieldLast\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/case_series.pdf}
+\caption{US stock index and dividends, 1871--2025. Left: natural logs of the year-end index level and of the dividends of the year. Right: ratio of the index to dividends; the dashed line is its geometric mean for 1871--1990. Source: \citet{goyaldata}.}\label{fig:series}
+\end{figure}
+
+\subsection{Are the series integrated?}
+
+We apply the ADF regression \eqref{eq:adf} and the KPSS statistic \eqref{eq:kpss} to both series, to their changes and to the log price--dividend ratio $p_t-d_t$. The regressions for $p_t$ and $d_t$ include a trend, because both series grow. The number of lags is chosen by AIC with a maximum of eight, and KPSS uses $L=4$. We report the full sample and the years up to 1990.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Unit-root tests for US stock prices and dividends. ADF: $t$ statistic of $\hat\vartheta$ in \eqref{eq:adf}, with lags chosen by AIC and MacKinnon $p$-values. KPSS: statistic \eqref{eq:kpss} with four lags; 5\% critical values 0.463 (constant) and 0.146 (trend). An asterisk marks rejection of the respective null hypothesis at 5\%.}\label{tab:unitroot}
+\input{tables/case_unitroot.tex}
+\end{table}
+
+\Cref{tab:unitroot} gives a clear answer for the two series. In levels, ADF does not reject a unit root in either sample ($p$-values between \AdfPvalDivFull\ and \AdfPvalPriceFull), while KPSS rejects stationarity around a trend. In changes, ADF rejects strongly. KPSS agrees in three of four cases; for $\Delta p_t$ in the full sample the statistic (\KpssDifPriceFull) is slightly above its critical value, a sign that the average growth of prices was not constant. We treat $p_t$ and $d_t$ as $I(1)$.
+
+The ratio is the variable the committee uses. For 1871--1990 the ADF test rejects a unit root ($t=\AdfTRatioEarly$, $p$-value \AdfPvalRatioEarly). For 1871--2025 it does not ($t=\AdfTRatioFull$, $p$-value \AdfPvalRatioFull). An AR(1) for the ratio gives the same picture in economic units: $\hat\phi$ is \PhiEarly\ up to 1990, so half of a deviation disappears in \HalfEarly\ years, and \PhiFull\ in the full sample, with a half-life of \HalfFull\ years. KPSS rejects stationarity in both samples, also in the first. The evidence for a stable ratio was therefore never unanimous.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{figures/case_expanding.pdf}
+\caption{$p$-value of the ADF test for the log price--dividend ratio when the sample starts in 1871 and ends in the year on the horizontal axis. The regression includes a constant. A value below the dashed line rejects a unit root at 5\%. Source: \citet{goyaldata}.}\label{fig:expanding}
+\end{figure}
+
+The year 1990 was chosen after looking at the data. \Cref{fig:expanding} avoids this choice by repeating the test for every final year since 1930. With one lag, the test rejects a unit root for every sample that ends in \LastRejectOne\ or before, and for none that ends later (the smallest later $p$-value is \MinPAfter). With lags chosen by AIC, the $p$-value is close to 5\% for much of the period and the last rejection occurs in \LastRejectAic. An analyst in the middle of the 1990s had a century of support for the anchor. A few years later the same test no longer supported it.
+
+\subsection{Could the relation be spurious?}
+
+The regression of $p_t$ on $d_t$ has $R^2=\RsqData$ and a $t$ statistic of \TData. Chapter 3 shows that such numbers prove nothing by themselves, and the Durbin--Watson statistic is only \EgPonDFullDW. We therefore ask how often unrelated series would produce them. The notebook simulates \SimN\ pairs of independent random walks with the same length, drifts and volatilities as the data. Their median $R^2$ is \SimRsqMedian\ and their median $|t|$ is \SimTMedian; in \SimRsqHigh\% of the pairs $R^2$ exceeds 0.9. An $R^2$ of 0.9 between two growing series is thus ordinary. The value in the data is not: only \SimRsqAbove\% of the pairs exceed it.
+
+\subsection{Is there a cointegrating relation?}
+
+\Cref{tab:eg} reports the Engle--Granger procedure, \eqref{eq:eg-one} and \eqref{eq:eg-two}. With one lag, the absence of cointegration is rejected in both samples and for both choices of the dependent variable. In the simulation above, only \SimEgBelow\% of the unrelated pairs give a statistic below the $\EgPonDFullT$ found in the data. With two lags, the number chosen by AIC, the evidence for the full sample is weaker ($p$-value \EgPonDFullAicP).
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Engle--Granger tests for US stock prices and dividends. The slope, $R^2$ and Durbin--Watson statistic ($DW$) belong to the regression in levels \eqref{eq:eg-one}. The $t$ statistics belong to $\hat\vartheta$ in \eqref{eq:eg-two}, with one lag and with lags chosen by AIC. $p$-values from \citet{mackinnon1996}; the null hypothesis is no cointegration.}\label{tab:eg}
+\input{tables/case_eg.tex}
+\end{table}
+
+This seems to contradict the result for the ratio, but the two tests ask different questions. The ratio imposes $b=1$. The Engle--Granger procedure estimates $\hat b=\EgPonDFullB$ for the full sample. By \eqref{eq:common-diff}, if the true coefficient is \EgPonDFullB, the ratio $p_t-d_t$ still contains a trend. \Cref{fig:residuals} compares the two deviations. They agree roughly until 1990. Afterwards the imposed relation shows a lasting deviation, and the estimated relation absorbs much of it by means of a larger slope.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{figures/case_residuals.pdf}
+\caption{Deviations from two long-run relations, 1871--2025: the log price--dividend ratio minus its full-sample mean ($b=1$ imposed), and the residual of the regression of $p_t$ on $d_t$ ($b$ estimated). The vertical line marks 1990. Source: \citet{goyaldata}.}\label{fig:residuals}
+\end{figure}
+
+\subsection{Interpretation}
+
+The two series are related: their connection is much closer than chance would produce. This does not justify the committee's rule. The rule needs a stationary ratio, and since the late 1990s the data no longer reject a unit root in the ratio.
+
+The estimated relation does not rescue the anchor. An elasticity of \EgPonDFullB\ means that prices rise by \EgPonDFullB\% when dividends rise by 1\%. With dividends growing by \CaseGrowthD\% per year, prices would grow by \ElasticityImplied\%, and the price--dividend ratio would increase without limit. The present-value model with a stationary discount rate and stationary dividend growth does not allow this. A more plausible reading is that the relation shifted during the 1990s and that a constant slope larger than one approximates this shift. One possible reason is that firms increasingly returned cash through share repurchases, which $d_t$ does not contain; \citet{boudoukh2007} show that measures of total payout behave differently from dividends alone.
+
+The choice has practical consequences. At the end of 2025 the index was \DevOne\% above the level implied by the average ratio, and \DevEst\% above the level implied by the estimated relation. Both say that prices are high relative to dividends, but the size of the correction they suggest is very different, and neither says when it would occur. These are descriptive results for one market. They do not show why prices and dividends moved apart.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item The sample was split at 1990 after looking at the data. How does this affect the $p$-value for 1871--1990, and to what extent does \cref{fig:expanding} solve the problem?
+  \item Firms increasingly return cash through share repurchases. How would this change the relation between prices and dividends, and which variable would you use instead of $d_t$?
+  \item The two relations in \cref{fig:residuals} disagree about how expensive the market was in 2025. Which one would you defend in front of the committee, and what evidence would change your mind?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}
