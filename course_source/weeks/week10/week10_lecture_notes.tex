@@ -1,0 +1,492 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\VaR}{\mathit{VaR}}
+\newcommand{\ES}{\mathit{ES}}
+\newcommand{\MES}{\mathit{MES}}
+\newcommand{\LRMES}{\mathit{LRMES}}
+\newcommand{\SRISK}{\mathit{SRISK}}
+\newcommand{\CoVaR}{\mathit{CoVaR}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\Eq}{\mathcal{E}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{Week 10}{Lecture notes}
+
+\title{\textbf{Week 10: Systemic Risk I\\[2pt]\large Market-Based Measures}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W10.\arabic*,leftmargin=3.4em]
+  \item Derive MES, SRISK and $\Delta$CoVaR and state the direction of conditioning of each (Bloom: Analyse; serves CLO5 and CLO6).
+  \item Estimate MES and $\Delta$CoVaR for a set of industries (Bloom: Apply; serves CLO4, CLO5 and CLO6).
+  \item Evaluate what a systemic risk ranking adds to beta, correlation and volatility (Bloom: Evaluate; serves CLO6).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+We use the DCC model of Week 8, and expected shortfall and quantile regression from Week 9. Week 9 measured the tail of one portfolio. This week makes the same measures conditional: on the state of the system, or on the state of one institution. Week 11 replaces the comparison of single institutions by a network.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols. As in Week 9, all risk measures are reported as positive losses and $p$ is a tail probability.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 10.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Domain \\
+\midrule
+$R_s$, $R_i$ & Return of the system and of institution $i$ & \\
+$w_i$ & Weight of institution $i$ in the system & $w_i\ge0$, $\sum_iw_i=1$ \\
+$\sigma_s$, $\sigma_i$; $\rho_i$; $\beta_i$ & Volatilities; correlation and beta of $i$ with the system & $\beta_i=\rho_i\sigma_i/\sigma_s$ \\
+$\MES_i$; $\LRMES_i$ & Marginal expected shortfall; its long-run version & $\LRMES<1$ \\
+$\kappa_s$, $\kappa_\zeta$ & Tail averages of standardised shocks & \\
+$\D_i$, $\Eq_i$ & Book value of debt, market value of equity & $>0$ \\
+$k$; $d$ & Required capital ratio; fall of the market in a crisis & e.g.\ 8\%; 40\% \\
+$\CoVaR^{s|i}_p$; $\Delta\CoVaR_i$ & VaR of the system given $i$ in distress; its change & \\
+$a_i$, $b_i$ & Constant and slope of the quantile regression of $R_s$ on $R_i$ & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{What is systemic risk?}\label{sec:what}
+
+This chapter defines the system and distinguishes two questions that are often confused: who suffers in a crisis, and who causes it.
+
+\subsection{System and systemic event}
+
+A financial \emph{system} is a set of institutions whose joint distress has consequences for the rest of the economy. We describe it by the return of a portfolio,
+\begin{equation}\label{eq:system}
+  R_s=\sum_iw_iR_i ,
+\end{equation}
+where the weights are proportional to market values. A \emph{systemic event} is a very low value of $R_s$. In the simplest case it is defined by a quantile, $R_s\le-\VaR^s_p$. These choices matter: the market as a whole, the financial sector and the banking sector are three different systems and lead to three different rankings.
+
+Joint distress has several sources. In their survey, \citet{benoit2017} distinguish measures built for one specific source from global measures. Institutions may hold the same assets or depend on the same funding, so that one shock affects all. They may be linked by contracts, so that the default of one causes losses for others. A forced sale by one institution lowers prices and thereby the capital of others. Finally, the distress of one may lead investors to doubt similar institutions. The measures of this week use market prices only. They describe the joint result of all these channels and do not separate them.
+
+\subsection{Exposure and contribution}
+
+\begin{definition}[Exposure and contribution]\label{def:exposure}
+The \emph{exposure} of institution $i$ is the loss of $i$ when the system is in distress. The \emph{contribution} of institution $i$ is the change in the risk of the system when $i$ is in distress.
+\end{definition}
+
+The two concepts differ in the direction of conditioning. The exposure is a property of the distribution of $R_i$ given $R_s$. The contribution is a property of the distribution of $R_s$ given $R_i$. MES and SRISK belong to the first group, $\Delta$CoVaR to the second. The word contribution must be used with care, because conditioning is not causation.
+
+\begin{keyresult}[Key result 1.1: joint distributions do not identify causes]
+Two models with different directions of causation can imply the same joint distribution of $(R_i,R_s)$. A measure that is computed from this distribution takes the same value in both and cannot distinguish them.
+\end{keyresult}
+
+\begin{illustration}
+In model 1, distress moves from bank $A$ to bank $B$: $R_A=u$ and $R_B=0.8\,R_A+0.6\,e$, where $u$ and $e$ are independent and standard normal. In model 2 it moves from $B$ to $A$: $R_B=u$ and $R_A=0.8\,R_B+0.6\,e$. In both models the two returns are jointly normal with variances of one and a correlation of $0.8$. No statistic of the two return series can reveal which bank is the source. In model 1, a rescue of $A$ protects the system; in model 2, it does not.
+\end{illustration}
+
+\subsection{Desirable properties}
+
+A measure for supervision should be large for institutions that are important for the system. This suggests four properties. It should increase with \emph{size}, with \emph{leverage} and with the \emph{dependence} on the system in the tail, and it should be available \emph{before} a crisis. A further requirement is statistical: it must be estimated precisely enough for rankings to be meaningful. We return to this list in Section~\ref{sec:compare}.
+
+\subsection{From system risk to conditional losses}
+
+The expected shortfall of the system is a natural starting point. By \eqref{eq:system},
+\begin{equation}\label{eq:essys}
+  \ES^s_p=-\E[R_s\mid R_s\le-\VaR^s_p]=-\sum_iw_i\,\E[R_i\mid R_s\le-\VaR^s_p] .
+\end{equation}
+The risk of the system is the weighted sum of the average losses of its members on the worst days of the system. Note that it is \emph{not} the weighted sum of their own expected shortfalls, which are averages over different days. The conditional average in \eqref{eq:essys} is the first measure of this week.
+
+\begin{checkpoint}
+(a) Is the bank that loses most in a crisis necessarily the bank that caused it? (b) Why is the sum of the individual expected shortfalls larger than the expected shortfall of the system?
+\end{checkpoint}
+
+% =====================================================================
+\section{Marginal expected shortfall}\label{sec:mes}
+
+This chapter studies the average loss of an institution on the worst days of the system.
+
+\subsection{Definition and interpretation as a derivative}
+
+\begin{definition}[Marginal expected shortfall]\label{def:mes}
+\begin{equation}\label{eq:mes}
+  \MES_i=-\E[R_i\mid R_s\le-\VaR^s_p] .
+\end{equation}
+\end{definition}
+
+\begin{keyresult}[Key result 2.1: MES as a marginal contribution]
+\begin{equation}\label{eq:deriv}
+  \MES_i=\frac{\partial\ES^s_p}{\partial w_i} \qquad\text{and}\qquad \ES^s_p=\sum_iw_i\,\MES_i .
+\end{equation}
+\end{keyresult}
+
+The second part is \eqref{eq:essys}. For the first part, write expected shortfall as the solution of a maximisation problem: among all events $A$ with probability $p$, the event that gives the largest average loss is the lower tail of $R_s$,
+\begin{equation*}
+  \ES^s_p=\max_{\Pr(A)=p}\Big\{-\sum_iw_i\,\E[R_i\mid A]\Big\} .
+\end{equation*}
+A small change of $w_i$ also changes the optimal event. By the envelope theorem, this has no first-order effect at the maximum. The derivative is therefore $-\E[R_i\mid A]$ at the optimal event, which is $\MES_i$. The result is due to \citet{acharya2017} in the context of systemic risk.
+
+\paragraph{Reading the formula.}
+$\MES_i$ measures how much the risk of the system rises if the weight of $i$ increases slightly. The product $w_i\MES_i$ is the share of $i$ in the risk of the system. A small institution can have a high MES and a negligible share.
+
+\subsection{Link with beta}\label{sec:beta}
+
+Suppose the conditional mean of $R_i$ is linear in $R_s$, $\E[R_i\mid R_s]=\beta_iR_s$, with means of zero. Taking expectations over the tail gives the following result.
+
+\begin{keyresult}[Key result 2.2: MES and beta]
+If $\E[R_i\mid R_s]=\beta_iR_s$, then
+\begin{equation}\label{eq:beta}
+  \MES_i=\beta_i\,\ES^s_p .
+\end{equation}
+This holds for jointly normal returns and for all elliptical distributions, including the multivariate Student $t$ distribution.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+$\ES^s_p$ is the same for all institutions. Under linearity, the ranking by MES is \emph{identical} to the ranking by beta. Fat tails alone do not change this. MES contains additional information only if an institution reacts differently to large losses of the system than to ordinary movements. \Cref{fig:nonlinear} gives an example. Two banks have the same beta of \NlBeta. The conditional mean of bank A is linear, and its MES is $\NlMesA$. Bank B reacts more strongly to falls of the system, and its MES is $\NlMesB$, higher by \NlMore\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/theory_nonlinear.pdf}
+\caption{Conditional mean returns of two banks with the same beta. Dashed line: 5\% quantile of the system return. Student $t$ system return with 5 degrees of freedom. Simulated data.}\label{fig:nonlinear}
+\end{figure}
+
+\subsection{Estimation}
+
+The simplest estimator is the average of $R_{it}$ over the days on which the system return is below its sample quantile,
+\begin{equation}\label{eq:mesest}
+  \widehat{\MES}_i=-\frac{\sum_tR_{it}\,\mathbf 1\{R_{st}\le\hat q_p(R_s)\}}{\sum_t\mathbf 1\{R_{st}\le\hat q_p(R_s)\}} .
+\end{equation}
+Only a share $p$ of the observations is used. With one year of data and $p=5\%$, the average is taken over 12 or 13 days. The estimator $\hat\beta_i\widehat{\ES}{}^s_p$ uses all days for beta, but is biased if \eqref{eq:beta} does not hold. This is the usual choice between precision and flexibility.
+
+\subsection{Dynamic version}\label{sec:dynamic}
+
+With the DCC model of Week 8, volatilities and correlations change over time. Write $R_{st}=\sigma_{st}z_{st}$ and
+\begin{equation}\label{eq:factor}
+  R_{it}=\sigma_{it}\Big(\rho_{it}z_{st}+\sqrt{1-\rho_{it}^2}\;\zeta_{it}\Big) ,
+\end{equation}
+where $z_{st}$ and $\zeta_{it}$ have mean zero, variance one and are uncorrelated. This is the Cholesky decomposition of Week 6. If the systemic event is defined by a constant quantile $c$ of $z_{st}$, taking conditional expectations gives \citep{brownlees2016}
+\begin{equation}\label{eq:dynmes}
+  \MES_{it}=\sigma_{it}\Big[\rho_{it}\,\kappa_s+\sqrt{1-\rho_{it}^2}\;\kappa_\zeta\Big], \qquad
+  \kappa_s=-\E[z_{st}\mid z_{st}\le c], \quad \kappa_\zeta=-\E[\zeta_{it}\mid z_{st}\le c] .
+\end{equation}
+
+\paragraph{Reading the formula.}
+Since $\sigma_{st}\kappa_s$ is the expected shortfall of the system on day $t$, the first term equals $\beta_{it}\ES^s_{pt}$. The second term measures dependence in the tail that the correlation does not capture. If $z_s$ and $\zeta$ are independent, and not only uncorrelated, $\kappa_\zeta=0$ and the dynamic MES is again beta times the risk of the system. It rises in a crisis for three reasons: the volatility of the institution, the correlation, and through them its beta.
+
+\begin{illustration}
+Three institutions have weights of 0.5, 0.25 and 0.25. Among ten days, we take the two worst days of the system as the tail ($p=20\%$). On these days the returns are $-6$ and $-2$ for A, $-3$ and $-3$ for B, and $-1$ and $1$ for C. The system returns are $-4.0$ and $-1.5$, so $\ES^s=2.75$. The averages give $\MES_A=4$, $\MES_B=3$ and $\MES_C=0$. Check: $0.5\times4+0.25\times3+0.25\times0=2.75$. Institution A accounts for $2/2.75=73\%$ of the risk of the system, although its weight is only 50\%.
+\end{illustration}
+
+\begin{checkpoint}
+(a) When does MES contain more information than beta? (b) An institution doubles in size and its MES does not change. What happens to its share in the risk of the system?
+\end{checkpoint}
+
+% =====================================================================
+\section{SRISK}\label{sec:srisk}
+
+MES describes the loss of shareholders. It ignores size and debt. A fall of the share price of 50\% is a minor event for a firm without debt and may be fatal for a bank with little capital. SRISK combines the three elements in an amount of money \citep{acharya2012,brownlees2016}.
+
+\subsection{Capital shortfall}
+
+Let $\Eq_{it}$ be the market value of equity and $\D_{it}$ the book value of debt. The value of assets is approximated by $\D_{it}+\Eq_{it}$. A regulator, or the market, requires equity of at least a share $k$ of assets. The capital shortfall is the difference between required and actual equity:
+\begin{equation}\label{eq:cs}
+  \mathit{CS}_{it}=k(\D_{it}+\Eq_{it})-\Eq_{it}=k\,\D_{it}-(1-k)\,\Eq_{it} .
+\end{equation}
+It is negative for an institution with sufficient capital. SRISK is the expected shortfall of capital if a crisis occurs during the next $h$ days.
+
+\subsection{Long-run marginal expected shortfall}
+
+A crisis is a fall of the system by at least $d$ over $h$ days, for example by 40\% in six months. The long-run MES is the expected fall of the share price in this event,
+\begin{equation}\label{eq:lrmes}
+  \LRMES_{it}=-\E_t\big[R_{i,t+1:t+h}\mid R_{s,t+1:t+h}\le-d\big] ,
+\end{equation}
+where $R_{t+1:t+h}$ is the simple return over $h$ days. It can be computed by simulating many paths of the model in Section~\ref{sec:dynamic} and averaging over the paths on which the crisis occurs. A simple approximation uses a constant beta for log returns, evaluated at the threshold:
+\begin{equation}\label{eq:approx}
+  \LRMES_{it}\approx1-(1-d)^{\beta_i} .
+\end{equation}
+For $d=40\%$ and $\beta=1.5$, it equals $1-0.6^{1.5}=54\%$.
+
+\subsection{The formula}
+
+Assume that debt does not change during the crisis. Expected equity in the crisis is $\Eq_{it}(1-\LRMES_{it})$. Inserting both in \eqref{eq:cs} gives the main result.
+
+\begin{keyresult}[Key result 3.1: SRISK]
+\begin{equation}\label{eq:srisk}
+  \SRISK_{it}=\E_t[\mathit{CS}_{i,t+h}\mid\text{crisis}]=k\,\D_{it}-(1-k)\,\Eq_{it}\,(1-\LRMES_{it}) .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+SRISK increases with debt and with the sensitivity to a crisis, and it is measured in units of money. Let $\mathit{LVG}_{it}=(\D_{it}+\Eq_{it})/\Eq_{it}$ denote leverage. Dividing by equity,
+\begin{equation}\label{eq:lvg}
+  \frac{\SRISK_{it}}{\Eq_{it}}=k\,\mathit{LVG}_{it}-1+(1-k)\,\LRMES_{it} .
+\end{equation}
+This separates size, leverage and exposure (\cref{fig:srisk}). For $k=8\%$, one additional unit of leverage has the same effect as an increase of LRMES by $0.08/0.92=8.7$ percentage points. Suppose that leverage lies between 8 and 30 in a sample and LRMES between 0.3 and 0.7. The first range changes \eqref{eq:lvg} by $0.08\times22=1.76$, the second only by $0.92\times0.4=0.37$. Among institutions of similar size, the ranking then depends mainly on leverage. A break-even leverage follows from setting \eqref{eq:lvg} to zero: $\mathit{LVG}^*=[1-(1-k)\LRMES]/k$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{figures/theory_srisk.pdf}
+\caption{SRISK relative to equity as a function of leverage, for $k=8\%$.}\label{fig:srisk}
+\end{figure}
+
+\subsection{Aggregation}
+
+A surplus of one institution is not available to others in a crisis, because healthy institutions rarely take over failing ones at such times. Only positive values are added:
+\begin{equation}\label{eq:agg}
+  \SRISK_t=\sum_i\max(\SRISK_{it},0) .
+\end{equation}
+The result can be read as the capital that a government would have to provide in a crisis. The \emph{share} of an institution is $\max(\SRISK_{it},0)/\SRISK_t$.
+
+\subsection{Sources of a change}
+
+A rising SRISK can have very different causes. Taking the difference of \eqref{eq:srisk} between two dates and adding and subtracting $(1-k)\Eq_{i,t-1}(1-\LRMES_{it})$ gives an exact decomposition:
+\begin{equation}\label{eq:dsrisk}
+  \Delta\SRISK_{it}=\underbrace{k\,\Delta\D_{it}}_{\text{debt}}\;\underbrace{-(1-k)(1-\LRMES_{it})\,\Delta\Eq_{it}}_{\text{equity}}\;+\;\underbrace{(1-k)\,\Eq_{i,t-1}\,\Delta\LRMES_{it}}_{\text{risk}} .
+\end{equation}
+The first term reflects decisions of the institution. The second is mostly driven by the share price, and the third by volatility and correlation. A supervisor will react differently to a rise caused by borrowing and to one caused by a fall of all share prices.
+
+\subsection{Limits}
+
+SRISK depends on the assumption that book debt is a good measure of obligations. Insurance companies and trading firms have liabilities of a different kind from banks, so a common $k$ is debatable, and accounting rules for derivatives differ between countries. The market value of equity makes the measure available every day but also imports the optimism of markets: before a crisis equity is high, volatility is low, and SRISK is low for both reasons.
+
+\begin{illustration}
+Two banks have equity of 100 and $\LRMES=50\%$. Bank X has debt of 900, bank Y of 400. With $k=8\%$, $\SRISK_X=72-0.92\times100\times0.5=26$ and $\SRISK_Y=32-46=-14$. The break-even leverage is $(1-0.46)/0.08=6.75$. Bank X with a leverage of 10 is above it and bank Y with 5 below. Both have the same MES and the same beta. The aggregate is 26, not 12.
+
+In the next month, the equity of bank X falls to 60 and its LRMES rises to 60\%, with constant debt. SRISK rises to $72-0.92\times60\times0.4=49.9$, by $23.9$. By \eqref{eq:dsrisk}, the fall of equity explains $0.92\times0.4\times40=14.7$ and the higher risk $0.92\times100\times0.1=9.2$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) What does a negative SRISK mean? (b) Why can the ranking by SRISK differ from the ranking by MES, and which characteristic is responsible in most cases?
+\end{checkpoint}
+
+% =====================================================================
+\section{CoVaR and the comparison of measures}\label{sec:covar}
+
+The previous chapters conditioned on the system. This chapter reverses the direction, following \citet{adrian2016}, and then compares all measures.
+
+\subsection{Definition}
+
+\begin{definition}[CoVaR and $\Delta$CoVaR]\label{def:covar}
+$\CoVaR^{s|i}_p$ is the value at risk of the system, given that institution $i$ is at its own value at risk:
+\begin{equation}\label{eq:covar}
+  \Pr\big(R_s\le-\CoVaR^{s|i}_p\mid R_i=-\VaR^i_p\big)=p .
+\end{equation}
+$\Delta\CoVaR_i$ is the difference between this value and the one that applies when $i$ is in its median state.
+\end{definition}
+
+The median state serves as a normal situation for comparison. $\Delta$CoVaR thus measures how much worse the tail of the system is when $i$ is in distress. A variant conditions on $R_i\le-\VaR^i_p$ instead of the equality \citep{girardi2013}. It includes more severe distress and can be backtested with the methods of Week 9, because the condition occurs on many days.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/theory_regions.pdf}
+\caption{Two directions of conditioning for the same simulated data. Left: MES is the average return of the institution over the red points. Right: $\Delta$CoVaR is the vertical distance between the two red points on the 5\% quantile regression line of the system return.}\label{fig:regions}
+\end{figure}
+
+\subsection{Estimation by quantile regression}
+
+By the results of Week 9, the conditional quantile of the system can be estimated with a quantile regression,
+\begin{equation}\label{eq:covarqr}
+  \mathcal Q_p(R_s\mid R_i)=a_i+b_iR_i .
+\end{equation}
+
+\begin{keyresult}[Key result 4.1: $\Delta$CoVaR]
+\begin{equation}\label{eq:dcovar}
+  \CoVaR^{s|i}_p=-\big(\hat a_i-\hat b_i\VaR^i_p\big), \qquad
+  \Delta\CoVaR_i=-\hat b_i\,\big[\hat q_p(R_i)-\hat q_{0.5}(R_i)\big] .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+$\Delta$CoVaR is the product of two factors: the dependence of the \emph{tail} of the system on the institution, $\hat b_i$, and the distance between a bad and a normal day of the institution. An institution with volatile returns is not automatically important, because a higher volatility usually comes with a lower slope.
+
+\subsection{Extensions}
+
+The regression \eqref{eq:covarqr} has constant coefficients, so $\Delta$CoVaR describes an average over the sample. \citet{adrian2016} obtain a series over time with lagged state variables $\mathbf m_{t-1}$, such as market volatility and credit spreads:
+\begin{equation}\label{eq:tvcovar}
+  \mathcal Q_p(R_{it}\mid\mathbf m_{t-1})=\alpha_i+\gamma_i'\mathbf m_{t-1}, \qquad
+  \mathcal Q_p(R_{st}\mid R_{it},\mathbf m_{t-1})=a_i+b_iR_{it}+c_i'\mathbf m_{t-1} .
+\end{equation}
+The first equation gives a VaR for each day and, at $p=0.5$, a median. Then $\Delta\CoVaR_{it}=-\hat b_i\big[\hat{\mathcal Q}_p(R_{it}\mid\mathbf m_{t-1})-\hat{\mathcal Q}_{0.5}(R_{it}\mid\mathbf m_{t-1})\big]$. All variation over time comes from the risk of the institution, since $\hat b_i$ is constant.
+
+The roles of the two returns can also be exchanged. The regression of $R_i$ on $R_s$ gives the \emph{exposure} $\Delta$CoVaR, the change in the VaR of the institution when the system is in distress. For jointly normal returns it equals $-\rho_i\sigma_i\Phi^{-1}(p)=-\beta_i\sigma_s\Phi^{-1}(p)$ and ranks by beta, like MES. This shows that the difference between the measures is due to the direction of conditioning and not to the use of a quantile instead of a mean.
+
+\subsection{The normal benchmark}
+
+Let $(R_i,R_s)$ be jointly normal with means of zero. Then
+\begin{equation*}
+  R_s\mid R_i=r\;\sim\;N\!\Big(\rho_i\frac{\sigma_s}{\sigma_i}\,r,\ \sigma_s^2(1-\rho_i^2)\Big) .
+\end{equation*}
+Its $p$ quantile is $\rho_i\frac{\sigma_s}{\sigma_i}r+\sigma_s\sqrt{1-\rho_i^2}\,\Phi^{-1}(p)$. The second term does not depend on $r$ and cancels in the difference between $r=\sigma_i\Phi^{-1}(p)$ and the median, $r=0$.
+
+\begin{keyresult}[Key result 4.2: ranking in a normal world]
+For jointly normal returns with means of zero,
+\begin{equation}\label{eq:normal}
+  \MES_i=\beta_i\,\ES^s_p, \qquad \Delta\CoVaR_i=-\rho_i\,\sigma_s\,\Phi^{-1}(p) .
+\end{equation}
+MES ranks institutions by \emph{beta} and $\Delta$CoVaR by \emph{correlation}. Since $\beta_i=\rho_i\sigma_i/\sigma_s$, the rankings differ if volatilities differ.
+\end{keyresult}
+
+\paragraph{Reading the result.}
+In a normal world, neither measure contains information beyond the covariance matrix. The two answers may nevertheless be contradictory. A very volatile institution with a moderate correlation has a high MES and a low $\Delta$CoVaR. This is not an error of one of the measures. They answer different questions.
+
+\subsection{Comparison}\label{sec:compare}
+
+\begin{table}[H]
+\centering\small
+\caption{Comparison of the measures.}\label{tab:compare}
+\begin{tabularx}{\linewidth}{@{}lXXX@{}}
+\toprule
+ & MES & SRISK & $\Delta$CoVaR \\
+\midrule
+Condition & System in distress & System in a long crisis & Institution in distress \\
+Object & Loss of $i$ & Capital shortfall of $i$ & Tail of the system \\
+Concept & Exposure & Exposure & Association, often called contribution \\
+Data & Returns & Returns, equity, debt & Returns \\
+Size, leverage & No, no & Yes, yes & No, no \\
+Unit & Percent & Money & Percent \\
+Normal world & Beta & Beta, leverage, size & Correlation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+None of the measures satisfies all properties of Chapter 1. \Cref{tab:compare} shows that only SRISK includes size and leverage. To include size, $\Delta$CoVaR can be multiplied by the equity of the institution. The market data on which all measures rely are available daily, but they reflect a crisis only when investors expect it.
+
+\subsection{Precision}
+
+Rankings are based on estimates. \Cref{tab:precision} reports a simulation with two institutions. A has a beta of 1.2 and B of 1.0, the idiosyncratic risk is the same, and all shocks have fat tails. A therefore ranks higher by every measure. With one year of data, the standard error of MES is \SeMesYear\% of its value and the ranking is correct in \WinMesYear\% of samples. $\Delta$CoVaR ranks the two correctly in only \WinCovYear\% of samples, not far from the 50\% of a random ranking, and needs ten years to reach \WinCovTen\%. The product of beta and expected shortfall is most precise, because beta is estimated from all days. \citet{danielsson2016} find that different risk models give similar results in calm times and diverge in crises, when they are needed most. \citet{loffler2018} show that a change in the characteristics of a bank can raise the risk of the system and at the same time lower the measured contribution of the bank.
+
+\begin{table}[H]
+\centering\small
+\caption{Precision of the measures at $p=5\%$. Relative standard error for A and share of samples in which A ranks above B. 2,000 samples of independent Student $t$ shocks with 5 degrees of freedom. Simulated data.}\label{tab:precision}
+\resizebox{0.95\linewidth}{!}{\input{tables/theory_precision.tex}}
+\end{table}
+
+\subsection{Evaluating a ranking}\label{sec:evalrank}
+
+There is no direct test of a systemic risk measure, because systemic risk is not observed. An indirect test compares the ranking \emph{before} a crisis with the losses \emph{during} it. Let $d_i$ be the difference between the rank of institution $i$ by the measure and by its loss. The Spearman rank correlation of $N$ institutions without ties is
+\begin{equation}\label{eq:spearman}
+  \rho_S=1-\frac{6\sum_id_i^2}{N(N^2-1)} .
+\end{equation}
+It is 1 for identical and $-1$ for opposite rankings, and is not affected by single extreme losses. Three points require care. The measure must be estimated only with data that were available before the crisis. The benchmark should not be zero but the result of a simple alternative such as beta. And the test evaluates exposure, not contribution, because it uses the losses of the institutions themselves.
+
+For example, five institutions with ranks 1 to 5 by MES have ranks 2, 1, 4, 3 and 5 by loss. Then $\sum d_i^2=4$ and $\rho_S=1-24/120=0.8$.
+
+\begin{illustration}
+The system has a volatility of 1\%. Two firms have a beta of 1.2. Firm 1 has a volatility of 1.5\% and firm 2 of 2.4\%, so the correlations are $1.2/1.5=0.8$ and $1.2/2.4=0.5$. For normal returns and $p=5\%$, $\ES^s=2.06\%$, and MES is $2.48\%$ for both. $\Delta\CoVaR$ is $1.645\times0.8=1.32\%$ for firm 1 and $0.82\%$ for firm 2. The slopes in \eqref{eq:covarqr} are $0.8/1.5=0.53$ and $0.5/2.4=0.21$. For firm 2, a very bad day is often due to its own problems and says little about the system.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why can the rankings by MES and by $\Delta$CoVaR differ even in a normal world? (b) A journalist writes that a bank with the highest $\Delta$CoVaR ``causes the largest losses for the system''. Correct the sentence.
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+System return and its expected shortfall & \eqref{eq:system}, \eqref{eq:essys} \\
+MES: definition, derivative, link with beta & \eqref{eq:mes}, \eqref{eq:deriv}, \eqref{eq:beta} \\
+Dynamic MES with DCC & \eqref{eq:factor}, \eqref{eq:dynmes} \\
+Capital shortfall, LRMES, SRISK & \eqref{eq:cs}, \eqref{eq:lrmes}, \eqref{eq:srisk} \\
+Leverage form, aggregation, sources of a change & \eqref{eq:lvg}, \eqref{eq:agg}, \eqref{eq:dsrisk} \\
+CoVaR and its estimation & \eqref{eq:covar}, \eqref{eq:covarqr}, \eqref{eq:dcovar}, \eqref{eq:tvcovar} \\
+Normal benchmark; rank correlation & \eqref{eq:normal}, \eqref{eq:spearman} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: which financial industries carry systemic risk?}\label{sec:case}
+
+\subsection{The question}
+
+A supervisor receives a monthly ranking of systemic risk and asks whether to act on it. We estimate the measures for US industries and ask three questions. Which financial industries were most exposed to market stress and most associated with it? Do the measures say more than beta and correlation? Did they identify the vulnerable industries before the crisis?
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week10\_data.xlsx} contains daily returns of the US stock market and of 49 industries from January 1990 to October 2026 (\NumDays\ days). The data are real \citep{frenchdata}. The market is the system. Four industries are financial: banking, insurance, real estate and trading firms, which include investment banks and funds. Stress days are the 5\% of days with the lowest market return in the period considered. Over the whole sample these are \NumTail\ days with an average market loss of \EsAll\%. The data contain no debt, so SRISK cannot be computed. The notebook \texttt{week10\_case\_study.ipynb} produces all results below.
+
+\subsection{Rankings}
+
+\begin{table}[H]
+\centering\small
+\caption{MES and $\Delta$CoVaR of the financial industries, with their rank among 49 industries (1: highest). Source of the data: \citet{frenchdata}.}\label{tab:ranks}
+\resizebox{\linewidth}{!}{\input{tables/case_ranks.tex}}
+\end{table}
+
+\Cref{tab:ranks} gives two contradictory answers. In 2007 to 2009, banks lost \MesBanksGfc\% on an average stress day and rank \RkMesG th by MES. In the period before, they were in position \RkMesB. By $\Delta$CoVaR, banks fall from position \RkCovB\ to \RkCovG\ of 49. According to this measure, banks were among the \emph{least} systemic industries during a banking crisis.
+
+The explanation follows from Chapter 4. The volatility of bank stocks rose to \VolBanksG\% per day, the \RkVolG rd highest value. Their correlation with the market hardly changed (\CorBanksB\ before and \CorBanksG\ in the crisis), while that of most other industries rose, so banks rank only \RkCorG th by correlation. The quantile regression slope fell from \SlopeB\ to \SlopeG. On many days in this period, bank stocks fell or rose strongly for reasons of their own, and the rest of the market did not follow to the same extent. $\Delta$CoVaR interprets this as a weak association. It does not register that the problems of the market originated in the financial sector.
+
+\subsection{Do the measures add to beta and correlation?}
+
+\begin{table}[H]
+\centering\small
+\caption{Relations between the measures across 49 industries. Columns 3 and 5: correlation of MES with beta and of $\Delta$CoVaR with the correlation coefficient. Column 4: mean absolute deviation of $\MES_i/(\hat\beta_i\ES^s)$ from one. Last column: rank correlation.}\label{tab:cors}
+\resizebox{0.95\linewidth}{!}{\input{tables/case_cors.tex}}
+\end{table}
+
+The normal benchmark describes the data well (\cref{tab:cors}). MES is almost proportional to beta: the correlation across industries is at least 0.94, and the average deviation from \eqref{eq:beta} is 3 to 6\%. $\Delta$CoVaR is close to a ranking by correlation in calm periods, less so in 2007 to 2009 and 2020. The agreement between the two measures themselves is unstable. Their rank correlation is $0.77$ before 2007 and $0.68$ since 2021, but only $0.29$ in 2007 to 2009 and $0.18$ in 2010 to 2019, and slightly negative in 2020. \Cref{fig:scatter} shows the crisis of 2007 to 2009.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/case_scatter.pdf}
+\caption{49 industries, 2007 to 2009. Left: MES against beta, with the line implied by \eqref{eq:beta}. Right: $\Delta$CoVaR against MES. Blue points: financial industries.}\label{fig:scatter}
+\end{figure}
+
+\subsection{Precision}
+
+\begin{table}[H]
+\centering\small
+\caption{Ranks in 2007 to 2009 with 90\% bootstrap intervals (blocks of 20 days, 500 samples), and deviation of MES from beta times expected shortfall.}\label{tab:boot}
+\input{tables/case_boot.tex}
+\end{table}
+
+\Cref{tab:boot} reports the uncertainty of the ranks. The rank of banks by MES lies between \LoMBanks\ and \HiMBanks\ and is therefore well determined. Ranks by $\Delta$CoVaR are imprecise: that of insurance may be anywhere between \LoDInsur\ and \HiDInsur. For banks, the low rank is nevertheless not an accident of the sample, since the interval is \LoDBanks\ to \HiDBanks. For none of the four financial industries does MES differ significantly from beta times expected shortfall. Among all 49 industries, the interval excludes zero for \GapSig, close to the five that would be expected by chance at this level.
+
+\subsection{Dynamic MES}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_dynamic.pdf}
+\caption{Dynamic $\MES_{5\%}$ from GARCH and DCC models, average over 20 days. Parameters estimated with the whole sample.}\label{fig:dynamic}
+\end{figure}
+
+\Cref{fig:dynamic} shows the dynamic version \eqref{eq:dynmes}. For banks, $\kappa_s=\KapS$ and $\kappa_\zeta=\KapZ$. The second is negligible, so the dynamic MES is also beta times the risk of the market. In the twelve months to June 2007, the MES of banks was \DynPre\% on average, below its long-run mean of \DynMean\%. Only \PctPre\% of all days have a lower value. In October 2008 it was \DynOct\%, and its maximum of \DynMax\% was reached in \DynMaxD. Relative to the expected shortfall of the market, it rose from \RelSix\ in 2006 to \RelNine\ in 2009. The measure described the crisis accurately once it had begun. It gave no warning.
+
+\subsection{Did the ranking identify the losers?}
+
+The absolute level of a measure may be uninformative before a crisis while the \emph{ranking} is still useful. We estimate each measure with the two years before a market peak and compare the ranking with the losses up to the trough.
+
+\begin{table}[H]
+\centering\small
+\caption{Measures estimated with 504 days up to the peak, and losses of 49 industries from peak to trough. Spearman rank correlations \eqref{eq:spearman}.}\label{tab:predict}
+\resizebox{\linewidth}{!}{\input{tables/case_predict.tex}}
+\end{table}
+
+\Cref{tab:predict} shows a moderate relation for MES, on average \CrMes. Beta has \CrBeta\ and is higher in all four episodes, as expected from its greater precision. $\Delta$CoVaR has \CrCov. In October 2007, banks were in position \PreRkB\ by MES and by $\Delta$CoVaR in position \PreRkC, and insurance in position \PreRkI\ by MES. Up to March 2009 they lost \LossB\% and \LossI\% and were in positions \LossRkB\ and \LossRkI\ by losses. Every crisis had a different centre: technology in 2000, finance in 2007, travel and energy in 2020, consumer firms in 2022. Returns from the previous two years contain little information about where the next one will be. Four episodes are a small number, and the industries within an episode are not independent observations, so the differences between the measures should not be overinterpreted.
+
+\subsection{A mechanical association?}
+
+Each industry is part of the market, which creates some dependence by construction. As a check, we replace the system by the equally weighted average of the other 48 industries. The rank correlation with the results for 2007 to 2009 is \AltMes\ for MES and \AltCov\ for $\Delta$CoVaR. Banks remain in position \AltRkM\ by MES and move to position \AltRkC\ by $\Delta$CoVaR. The conclusions do not depend on the inclusion of the industry in the market.
+
+\subsection{Interpretation}
+
+The supervisor should not act on such a ranking alone. The ranking by MES is in practice a ranking by beta. It is precise, but it measures the exposure of shareholders to market risk, which is known from standard finance. The ranking by $\Delta$CoVaR is close to one by correlation, is imprecise, and placed banks near the bottom during a banking crisis. The two measures often disagree, and the disagreement has a simple explanation in volatility. This illustrates the gap that \citet{benoit2017} identify between global measures based on market data, which are not derived from a particular theory, and the analysis of specific sources of risk.
+
+The missing element is the balance sheet. Industry returns show how investors value equity. They do not show leverage, short-term funding or common holdings of assets. SRISK uses a part of this information. A supervisor has access to better data than investors and should use market-based measures as a complement: they are available daily, and they show when investors begin to doubt an institution.
+
+The analysis uses industries, not single institutions. Diversification within an industry hides the most fragile firms. The next week studies the links between the industries.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item Which information could distinguish the exposure of an industry from its contribution to systemic risk?
+  \item Would SRISK have ranked banks differently before 2007, and why?
+  \item Should capital requirements depend on a measure that is low before a crisis and high during one?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

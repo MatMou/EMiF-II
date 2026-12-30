@@ -1,0 +1,420 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{coursestyle}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\VaR}{\mathit{VaR}}
+\newcommand{\ES}{\mathit{ES}}
+\newcommand{\MES}{\mathit{MES}}
+\newcommand{\LRMES}{\mathit{LRMES}}
+\newcommand{\SRISK}{\mathit{SRISK}}
+\newcommand{\CoVaR}{\mathit{CoVaR}}
+\newcommand{\TCI}{\mathit{TCI}}
+\newcommand{\FROM}{\mathit{FROM}}
+\newcommand{\TO}{\mathit{TO}}
+\newcommand{\NET}{\mathit{NET}}
+\newcommand{\e}{\mathbf{e}}
+\input{theory_numbers.tex}
+\input{numbers.tex}
+
+\setcourse{[COURSE CODE]}{Empirical Methods in Finance II}
+\setdocument{Week 11}{Lecture notes}
+
+\title{\textbf{Week 11: Systemic Risk II\\[2pt]\large Connectedness and Networks}\\[4pt]\large Lecture notes}
+\author{Mathis Mourey\thanks{The Hague University of Applied Sciences (THUAS), The Hague, The Netherlands; Universit\'e Grenoble Alpes, Grenoble, France.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{objectives}
+By the end of this week, you will be able to:
+\begin{enumerate}[label=W11.\arabic*,leftmargin=3.4em]
+  \item Derive the generalised forecast error variance decomposition and the connectedness measures (Bloom: Analyse; serves CLO6).
+  \item Estimate dynamic connectedness with a TVP-VAR (Bloom: Apply; serves CLO3 and CLO6).
+  \item Evaluate what connectedness reveals about systemic risk and what it cannot show (Bloom: Evaluate; serves CLO6 and CLO7).
+\end{enumerate}
+\end{objectives}
+
+\paragraph{Prerequisites.}
+From Empirical Methods in Finance I (EMiF I) we use the VAR, impulse responses and the Cholesky decomposition (Week 10). From this course we use the TVP-VAR with forgetting factors (Week 6) and the measures of single institutions (Week 10). Week 10 examined institutions one at a time in relation to the system. This last week describes the system as a network in which every member can transmit and receive shocks.
+
+\paragraph{Notation.}
+\Cref{tab:notation} lists the symbols. As in Week 6, $K$ is the number of variables and $A_j$, $\Sigma$ are the parameters of a VAR.
+
+\begin{table}[H]
+\centering\small
+\caption{Notation introduced in Week 11.}\label{tab:notation}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Dimension or range \\
+\midrule
+$\Phi_h$ & Moving-average coefficients at horizon $h$ & $K\times K$ \\
+$\Sigma$; $\sigma_{ij}$; $\rho_{ij}$ & Covariance matrix of the errors; its elements; correlations & \\
+$\e_i$ & $i$-th unit vector & $K\times1$ \\
+$H$ & Forecast horizon of the decomposition & $1,2,\dots$ \\
+$\theta_{ij}(H)$; $\tilde\theta_{ij}(H)$ & Generalised variance share of $j$ in $i$; normalised & $[0,1]$ \\
+$\TCI$ & Total connectedness index & percent \\
+$\FROM_i$, $\TO_i$, $\NET_i$ & Directional connectedness & percent \\
+$\lambda$; $\kappa$ & Forgetting and decay factors (Week 6) & $(0,1]$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{The generalised variance decomposition}\label{sec:gfevd}
+
+A forecast of several variables is wrong because of shocks to each of them. This chapter asks which share of the forecast error of variable $i$ is associated with shocks to variable $j$. The answer is the building block of all measures of this week.
+
+\subsection{Forecast errors}
+
+A stable VAR with $p$ lags, $\mathbf y_t=\mathbf c+\sum_{j=1}^pA_j\mathbf y_{t-j}+\mathbf u_t$, can be written as an infinite moving average of its errors,
+\begin{equation}\label{eq:ma}
+  \mathbf y_t=\boldsymbol\mu+\sum_{h=0}^\infty\Phi_h\mathbf u_{t-h}, \qquad \Phi_0=I_K, \qquad \Phi_h=\sum_{j=1}^{\min(h,p)}\Phi_{h-j}A_j .
+\end{equation}
+With one lag, $\Phi_h=A_1^h$. The error of the forecast $H$ steps ahead contains the shocks that occur between $t+1$ and $t+H$:
+\begin{equation}\label{eq:ferror}
+  \mathbf y_{t+H}-\E_t[\mathbf y_{t+H}]=\sum_{h=0}^{H-1}\Phi_h\mathbf u_{t+H-h}, \qquad
+  \mathrm{MSE}_i(H)=\sum_{h=0}^{H-1}\e_i'\Phi_h\Sigma\Phi_h'\e_i .
+\end{equation}
+The second expression is the variance of the forecast error of variable $i$. We want to divide it among the $K$ sources.
+
+\subsection{The problem of ordering}
+
+If the errors were uncorrelated, the division would be simple, because the variance of a sum would be the sum of the variances. Financial shocks are correlated. The Cholesky decomposition of EMiF I replaces them by uncorrelated shocks, but the result depends on the order of the variables: the first variable is allowed to affect all others immediately, the last affects none. For three variables there are six orders, for eight variables 40,320.
+
+\begin{table}[H]
+\centering\small
+\caption{Decomposition of the same VAR with three variables by different methods, $H=10$. The measures are defined in Chapter 2.}\label{tab:order}
+\input{tables/theory_order.tex}
+\end{table}
+
+\Cref{tab:order} shows the consequence for one and the same model. The total index varies little, between \OrdLo\ and \OrdHi. The role of a single variable changes completely: the net position of variable 2 lies between $\OrdNetLo$ and $\OrdNetHi$, depending on the order. In a system of banks there is rarely a reason to prefer one order.
+
+\subsection{Generalised responses}
+
+\citet{koop1996} and \citet{pesaran1998} propose a different question. Instead of constructing uncorrelated shocks, consider a typical shock to variable $j$ and let the other errors take the values that they usually have at the same time. For normal errors, $\E[\mathbf u_t\mid u_{jt}=\sqrt{\sigma_{jj}}]=\Sigma\e_j/\sqrt{\sigma_{jj}}$. The generalised response of variable $i$ after $h$ periods is
+\begin{equation}\label{eq:girf}
+  \psi_{ij}(h)=\frac{\e_i'\Phi_h\Sigma\e_j}{\sqrt{\sigma_{jj}}} .
+\end{equation}
+
+\begin{keyresult}[Key result 1.1: generalised variance decomposition]
+\begin{equation}\label{eq:gfevd}
+  \theta_{ij}(H)=\frac{\sum_{h=0}^{H-1}\psi_{ij}(h)^2}{\mathrm{MSE}_i(H)}=\frac{\sigma_{jj}^{-1}\sum_{h=0}^{H-1}(\e_i'\Phi_h\Sigma\e_j)^2}{\sum_{h=0}^{H-1}\e_i'\Phi_h\Sigma\Phi_h'\e_i}, \qquad
+  \tilde\theta_{ij}(H)=\frac{\theta_{ij}(H)}{\sum_{k=1}^K\theta_{ik}(H)} .
+\end{equation}
+The result does not depend on the order of the variables. If $\Sigma$ is diagonal, it equals the Cholesky decomposition.
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+$\theta_{ij}$ is the share of the forecast error variance of $i$ that is removed if the shocks to $j$ are known. Because the shocks are correlated, knowledge of $u_j$ also contains information about the other shocks, and the shares overlap. Their sum over $j$ is therefore generally not equal to one. For $H=1$ it is always at least one. The normalisation in \eqref{eq:gfevd} divides by the sum, so that each row of $\tilde\theta$ adds up to one. The price of independence from the order is the interpretation: $\tilde\theta_{ij}$ describes association with shocks to $j$ and is not the effect of an isolated shock to $j$.
+
+\subsection{Two special cases}
+
+For $H=1$, $\Phi_0=I$ and \eqref{eq:gfevd} becomes $\theta_{ij}(1)=\sigma_{ij}^2/(\sigma_{ii}\sigma_{jj})=\rho_{ij}^2$. The unnormalised share is the squared correlation, that is, the $R^2$ of a regression of $u_i$ on $u_j$. After normalisation,
+\begin{equation}\label{eq:hone}
+  \tilde\theta_{ij}(1)=\frac{\rho_{ij}^2}{\sum_k\rho_{ik}^2}, \qquad\text{and for } K=2:\quad \tilde\theta_{12}(1)=\frac{\rho^2}{1+\rho^2} .
+\end{equation}
+The same holds for every $H$ if all $A_j$ are multiples of the identity matrix, because each variable then depends only on its own past and with the same persistence. In general, the lags add a second channel. The horizon $H$ determines how much time a shock has to spread. In a stable system $\tilde\theta(H)$ converges as $H$ increases, usually within a few periods.
+
+\begin{illustration}
+Two series have no lags and an error correlation of $0.5$. Then $\theta_{11}=1$ and $\theta_{12}=0.25$, with a sum of $1.25$. After normalisation, $\tilde\theta_{11}=0.8$ and $\tilde\theta_{12}=0.2$. With a Cholesky decomposition, variable 2 would explain nothing of variable 1 if variable 1 is ordered first, and 25\% if it is ordered second. For a correlation of $0.8$, $\tilde\theta_{12}=0.64/1.64=0.39$.
+\end{illustration}
+
+\begin{checkpoint}
+(a) What does $\tilde\theta_{ij}(1)$ measure in a system without lags? (b) Why is the sum $\sum_j\theta_{ij}(H)$ not equal to one?
+\end{checkpoint}
+
+% =====================================================================
+\section{Measures of connectedness}\label{sec:measures}
+
+The matrix $\tilde\theta(H)$ contains $K^2$ numbers. This chapter summarises them, following \citet{diebold2009,diebold2012}.
+
+\subsection{The spillover table}
+
+Write $\tilde\theta$ as a table with rows $i$ (receivers) and columns $j$ (transmitters). The diagonal contains the own share, and the elements off the diagonal the shares associated with others.
+
+\begin{keyresult}[Key result 2.1: connectedness measures]
+\begin{align}
+  \FROM_i &= 100\sum_{j\ne i}\tilde\theta_{ij}, & \TO_i &= 100\sum_{j\ne i}\tilde\theta_{ji}, \label{eq:fromto}\\
+  \NET_i &= \TO_i-\FROM_i, & \TCI &= \frac{100}{K}\sum_{i\ne j}\tilde\theta_{ij} . \label{eq:tci}
+\end{align}
+They satisfy
+\begin{equation}\label{eq:sums}
+  \TCI=\frac1K\sum_i\FROM_i=\frac1K\sum_i\TO_i, \qquad \sum_i\NET_i=0 .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formulas.}
+$\FROM_i$ is the sum of row $i$ without the diagonal. It states how much of the uncertainty about $i$ is associated with others. Since the row sums to 100, $\FROM_i$ is at most 100. $\TO_i$ is the sum of column $i$ without the diagonal. It adds shares of $K-1$ different variables, so it has no such limit and can reach $100(K-1)$. The $\TCI$ is the average share of forecast error variance that comes from others. In \eqref{eq:sums}, both averages are equal because every element off the diagonal is once received and once transmitted. A positive $\NET_i$ marks a \emph{net transmitter}, a negative value a \emph{net receiver}.
+
+\subsection{Pairwise net connectedness}
+
+The net flow from $j$ to $i$ is
+\begin{equation}\label{eq:pairwise}
+  \NET_{j\to i}=100\,(\tilde\theta_{ij}-\tilde\theta_{ji}), \qquad \NET_j=\sum_{i\ne j}\NET_{j\to i} .
+\end{equation}
+Positive and negative flows can cancel, so a variable with a net position of zero may be strongly connected. For this reason $\TO$ and $\FROM$ should be reported together with $\NET$.
+
+\subsection{The scale of the index}
+
+The value of the $\TCI$ depends on the number of variables. Suppose that all pairs have the same correlation $\rho$ and $H=1$. By \eqref{eq:hone},
+\begin{equation}\label{eq:equal}
+  \TCI=100\,\frac{(K-1)\rho^2}{1+(K-1)\rho^2} \ \longrightarrow\ 100\,\frac{K-1}{K} \quad\text{as } \rho\to1 .
+\end{equation}
+The limit is 50 for two variables and 87.5 for eight (\cref{fig:index}, left). An index of 60 thus has a different meaning in each system, and indices of systems with different $K$ should not be compared. The right panel shows the effect of the horizon. In this example variable 1 affects variable 2 with a lag of one period. With uncorrelated errors, the index is zero for $H=1$ and rises until the shocks have spread.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/theory_index.pdf}
+\caption{Left: total index for equal correlations. Right: total index and horizon in a system of two variables in which the first affects the second with a lag.}\label{fig:index}
+\end{figure}
+
+\subsection{Unconnected series}
+
+The elements of $\tilde\theta$ are based on squares and cannot be negative. Estimation errors therefore do not cancel but add up. \Cref{tab:zero} reports the average estimated index for series that are \emph{completely independent}. With eight variables and a sample of 200 periods, the average is \ZeroEightB\ instead of zero, and with 100 periods it is \ZeroEightA. The bias is large if $K$ is large relative to the sample. It is smaller if true connectedness is high, but a low estimated index is always partly noise. The level of an index is less informative than its changes, provided that the estimation method stays the same.
+
+\begin{table}[H]
+\centering\small
+\caption{Average estimated total index when the true index is zero. Independent series with an autocorrelation of 0.6, $H=10$. 1,000 samples for the constant VAR and 100 for the TVP-VAR. Simulated data.}\label{tab:zero}
+\input{tables/theory_zero.tex}
+\end{table}
+
+\begin{illustration}
+The normalised table of three banks is, in percent, $(60,30,10)$ in the first row, $(20,70,10)$ in the second and $(15,25,60)$ in the third. Then $\FROM=(40,30,40)$ and $\TCI=110/3=36.7$. The column sums without the diagonal are $\TO=(35,55,20)$, with the same average. The net positions are $(-5,25,-20)$ and sum to zero. Bank 2 is the net transmitter. The net flow from bank 2 to bank 1 is $30-20=10$ and to bank 3 it is $25-10=15$, together 25.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why can $\TO_i$ exceed 100 while $\FROM_i$ cannot? (b) A colleague adds four industries to a system and reports that connectedness has increased. What do you reply?
+\end{checkpoint}
+
+% =====================================================================
+\section{Dynamic connectedness}\label{sec:dynamic}
+
+A crisis changes the links between institutions. This chapter estimates the measures for each date.
+
+\subsection{Rolling windows}
+
+The simplest approach estimates a constant VAR in a window of $w$ periods, computes the table and moves the window by one period \citep{diebold2012}. The weaknesses are those of Weeks 3 and 6. The length $w$ must be chosen. The first $w$ periods are lost. All observations in the window have the same weight, so an extreme week raises the index when it enters and lowers it when it leaves, $w$ periods later, although nothing happens at that date. And for a system of eight variables, each equation has nine coefficients, which short windows estimate poorly.
+
+\subsection{TVP-VAR}
+
+\citet{antonakakis2020} replace the window by the TVP-VAR of Week 6. At each date $t$, the filter gives $\hat A_{j,t}$ and $\hat\Sigma_t$. The decomposition is then computed as if these parameters remained constant over the next $H$ periods.
+
+\begin{keyresult}[Key result 3.1: time-varying decomposition]
+\begin{equation}\label{eq:tvp}
+  \theta_{ij,t}(H)=\frac{\hat\sigma_{jj,t}^{-1}\sum_{h=0}^{H-1}(\e_i'\Phi_{h,t}\hat\Sigma_t\e_j)^2}{\sum_{h=0}^{H-1}\e_i'\Phi_{h,t}\hat\Sigma_t\Phi_{h,t}'\e_i}, \qquad
+  \Phi_{h,t}=\sum_{j=1}^{\min(h,p)}\Phi_{h-j,t}\hat A_{j,t} .
+\end{equation}
+\end{keyresult}
+
+\paragraph{Reading the formula.}
+Every period has its own table, and all measures of Chapter 2 follow with an index $t$. No window is needed. Old observations lose weight gradually and do not leave at a particular date. The choice of $w$ is replaced by that of $\lambda$ and $\kappa$, which can be based on the predictive likelihood (Week 6). By the result of Week 6, a decay factor of $0.97$ corresponds to about 66 equally weighted observations for the covariances, and $0.99$ to about 199. The method therefore does not remove the trade-off between precision and speed. The last columns of \cref{tab:zero} show that it has the same bias as a rolling window of similar length: \ZeroTvpA\ and \ZeroTvpB\ for eight independent variables.
+
+For a system of this size, two devices of Week 6 are useful. The coefficients are updated equation by equation, and their starting values are shrunk towards zero, so that a short training sample is sufficient. The stability of $\hat A_t$ should be checked for each $t$.
+
+\subsection{Two sources of change}
+
+The index can change because shocks become more correlated ($\hat\Sigma_t$) or because they spread more strongly over time ($\hat A_t$). As in Week 6, the two sources are separated by holding one of them at its average value. In financial data the first usually dominates. This matters for the interpretation: a rise in the correlation of shocks does not imply that the links between institutions have become stronger.
+
+\subsection{Is a movement real?}
+
+An estimated index moves even if the true parameters are constant. A simple check uses simulation. Estimate a constant VAR, generate artificial samples from it with errors drawn from the residuals, apply the TVP-VAR to each sample and record the range of the index. The movements in the data are evidence of change only if they exceed those in the artificial samples.
+
+\begin{illustration}
+Two series have $A_t=0.5\,I$ at all dates, so \eqref{eq:hone} applies for every $H$. At date 1 the correlation of the shocks is $0.3$ and $\TCI=100\times0.09/1.09=8.3$. At date 2 it is $0.8$ and $\TCI=39.0$. The index has risen by a factor of almost five, although no series affects the future of the other at either date.
+\end{illustration}
+
+\begin{checkpoint}
+(a) Why does a single extreme week affect a rolling index twice? (b) An author states that the TVP-VAR approach is free of arbitrary choices. Correct the statement.
+\end{checkpoint}
+
+% =====================================================================
+\section{Networks and interpretation}\label{sec:networks}
+
+This chapter reads the table as a network and asks what conclusions about systemic risk it supports.
+
+\subsection{The table as a network}
+
+A \emph{network} consists of nodes and links. \citet{diebold2014} show that $\tilde\theta$ defines a weighted directed network: the variables are the nodes, and $\tilde\theta_{ij}$ is the weight of the link from $j$ to $i$. The measures of Chapter 2 are standard concepts of network theory. $\FROM_i$ is the \emph{in-degree} of node $i$, $\TO_i$ its \emph{out-degree}, and the $\TCI$ the average degree. All nodes are linked with each other in this network, so drawings usually show only the largest net flows. The \emph{density} at threshold $c$ is the share of pairs with a net flow above $c$:
+\begin{equation}\label{eq:density}
+  D(c)=\frac{2}{K(K-1)}\sum_{i<j}\mathbf 1\big\{|\NET_{j\to i}|>c\big\} .
+\end{equation}
+\citet{demirer2018} apply the approach to the largest banks of the world, with a penalised estimator that makes systems of this size possible. An alternative by \citet{billio2012} draws a link if one series Granger-causes another. It gives an unweighted network based on lags only and does not use the correlation of shocks.
+
+These networks are estimated from market prices. They must be distinguished from networks of contracts, such as loans between banks. For the latter, \citet{acemoglu2015} show that the structure matters in a non-linear way: dense links stabilise the system after small shocks and spread distress after large ones.
+
+\begin{illustration}
+In a \emph{symmetric} network of four nodes without lags, all correlations are $0.5$. Each link has the weight $0.25/1.75=14.3\%$, $\TCI=42.9$ and all net positions are zero. In a \emph{star} network, node 1 has the row $(85,5,5,5)$. Each other node receives 40\% from node 1, 5\% from each of the other two, and has an own share of 50\%. Then $\FROM=(15,50,50,50)$ and $\TCI=41.3$, almost the same. But $\TO_1=120$, $\NET_1=105$, and each other node has $\NET=15-50=-35$. The same total index describes a system without and one with a dominant node.
+\end{illustration}
+
+\subsection{Contagion or common shock?}
+
+Contagion means that distress moves from one institution to others through a link between them. A common shock hits all at the same time. The question of which of the two occurred is decisive for policy: contagion can be stopped by supporting the first institution, a common shock cannot.
+
+\begin{keyresult}[Key result 4.1: the table does not identify contagion]
+$\tilde\theta(H)$ is a function of $A_1,\dots,A_p$ and $\Sigma$ only. Structural models that imply the same reduced form have the same table, whether the correlation of the shocks arises from a common factor or from immediate effects of one variable on another. A larger variance of a common factor raises the index even if all links are unchanged.
+\end{keyresult}
+
+The first part follows directly from \eqref{eq:gfevd}. It extends the result of Week 10 for two returns. For the second part, let $u_{it}=b_if_t+\varepsilon_{it}$ with a common factor $f_t$. The correlation of two errors is
+\begin{equation}\label{eq:factor}
+  \rho_{ij,t}=\frac{b_ib_j\,\Var_t(f)}{\sqrt{\big(b_i^2\Var_t(f)+\Var(\varepsilon_i)\big)\big(b_j^2\Var_t(f)+\Var(\varepsilon_j)\big)}} ,
+\end{equation}
+which rises in absolute value with $\Var_t(f)$. This is the argument of \citet{forbes2002} from Week 8. \Cref{fig:common} illustrates it. The coefficients and loadings never change. In periods 600 to 800, the variance of the common factor is six times higher, and the true index rises from \ComLo\ to \ComHi. The figure also compares the two estimators. The TVP-VAR reacts faster than the rolling window, but it still needs many periods to return.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/theory_common.pdf}
+\caption{Total index in a system of four variables with constant links. The variance of a common factor is higher between periods 600 and 800. $\lambda=0.99$, $\kappa=0.97$. Simulated data.}\label{fig:common}
+\end{figure}
+
+A partial remedy is to remove an observable common factor before the analysis, for example market volatility. The remaining index measures connectedness beyond the common factor. The method has a cost: if the factor itself contains the shocks of a large institution, a part of its transmission is removed as well.
+
+\subsection{Comparison with the measures of Week 10}
+
+\begin{table}[H]
+\centering\small
+\caption{Measures of systemic risk in Weeks 10 and 11.}\label{tab:compare}
+\begin{tabularx}{\linewidth}{@{}lXXX@{}}
+\toprule
+ & MES & $\Delta$CoVaR & NET \\
+\midrule
+Unit of analysis & Institution given system & System given institution & All pairs \\
+Part of the distribution & Tail & Tail & Variance of forecast errors \\
+Direction & Exposure & Association & Transmission and reception \\
+Dynamics & Same day & Same day & Up to $H$ periods \\
+Normal benchmark & Beta & Correlation & Correlations and lags \\
+System-wide index & ES of the system & None & TCI \\
+Causal & No & No & No \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:compare} shows that the measures complement each other. MES and $\Delta$CoVaR use the tail and are silent about links between institutions. Connectedness uses the whole sample and describes all pairs, but treats large and small shocks alike. If the variables are volatilities instead of returns, as in the study case, the index measures the transmission of uncertainty. Volatility rises in crises, so this choice moves the measure closer to tail risk.
+
+\begin{checkpoint}
+(a) A shock hits all institutions equally. How do $\TCI$ and $\NET$ react? (b) Which additional information would allow you to conclude that contagion took place?
+\end{checkpoint}
+
+\begin{summarybox}
+\small
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+Moving average and forecast error variance & \eqref{eq:ma}, \eqref{eq:ferror} \\
+Generalised responses and decomposition; one-step case & \eqref{eq:girf}, \eqref{eq:gfevd}, \eqref{eq:hone} \\
+FROM, TO, NET and total index; identities & \eqref{eq:fromto}, \eqref{eq:tci}, \eqref{eq:sums} \\
+Pairwise flows; scale of the index & \eqref{eq:pairwise}, \eqref{eq:equal} \\
+Time-varying decomposition & \eqref{eq:tvp} \\
+Network density; effect of a common factor & \eqref{eq:density}, \eqref{eq:factor} \\
+\end{tabularx}
+\end{summarybox}
+
+% =====================================================================
+\section{Study case: how does connectedness change in a crisis?}\label{sec:case}
+
+\subsection{The question}
+
+A financial stability report needs one indicator of system-wide tension and an explanation of its movements. We measure the connectedness of the volatilities of eight US industries and ask who transmits shocks in a crisis, whether a rise of the index is a sign of contagion, and whether it could serve as a warning.
+
+\subsection{Data}
+
+Sheet \sheet{Case} of \texttt{week11\_data.xlsx} contains weekly log realised variances from January 1990 to October 2026 (\NumW\ weeks), computed from the real daily returns of \citet{frenchdata}. The first four industries are financial: banking, insurance, real estate and trading firms. The others are construction, oil and gas, utilities and software. The logarithm makes the distribution more symmetric. The correlations between the series lie between \CorLo\ and \CorHi. The notebook \texttt{week11\_case\_study.ipynb} produces all results below. All decompositions use $H=10$ weeks.
+
+\subsection{The average network}
+
+\begin{table}[H]
+\centering\small
+\caption{Spillover table of a constant VAR with one lag, in percent. Rows: receivers. Intervals from 1,000 bootstrap samples. Source of the data: \citet{frenchdata}.}\label{tab:table}
+\resizebox{\linewidth}{!}{\input{tables/case_table.tex}}
+\end{table}
+
+On average over 36 years, \TciC\% of the uncertainty about the volatility of an industry is associated with shocks to others (\cref{tab:table}), with a 95\% interval of \TciLo\ to \TciHi. The largest possible value in the sense of \eqref{eq:equal} is 87.5. Most of this is immediate: for $H=1$ the index is already \TciOne. The information criterion prefers two lags, but the index is then \TciLagTwo, and with four lags \TciLagFour. We therefore use one lag.
+
+Trading firms ($\NetFin$), banks ($\NetBanks$) and insurance ($\NetInsur$) are net transmitters, and their intervals exclude zero. Real estate ($\NetRlEst$), utilities ($\NetUtil$) and software ($\NetSoftw$) are net receivers. The positions of construction and of oil and gas are not significantly different from zero.
+
+\subsection{Connectedness over time}
+
+We now let coefficients and covariances change. The first 156 weeks serve as the training sample. The predictive likelihood selects $\lambda=\BestLam$ and $\kappa=\BestKap$ (\cref{tab:tuning}).
+
+\begin{table}[H]
+\centering\small
+\caption{Log predictive likelihood of the TVP-VAR relative to the best pair of factors.}\label{tab:tuning}
+\input{tables/case_tuning.tex}
+\end{table}
+
+
+\Cref{fig:case} shows the result. The index averages \TSix\ in 2006, \TEight\ in 2008, \TNine\ in 2009, \TEighteen\ in 2018 and \TTwenty\ in 2020. In the last week of the sample it is \Last. Its highest value is \MaxT\ in \MaxD\ and its lowest \MinT\ in \MinD.
+
+These movements are not only noise. In samples simulated from the constant VAR, the index typically varies by \RgMed\ points, and in 95\% of samples by less than \RgHi. In the data the range is \RgObs\ points, and \Outside\% of weeks lie outside the simulated band.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/case_index.pdf}
+\caption{Total connectedness index of eight industry volatilities. Grey area: 95\% of the values in samples simulated from a constant VAR.}\label{fig:case}
+\end{figure}
+
+The timing depends on the tuning. With the selected factors, the index was \SJunSeven\ in June 2007, \SDecSeven\ in December 2007 and \SDecEight\ in December 2008. With $\kappa=0.97$, it was \FJunSeven, \FDecSeven\ and \FDecEight. The faster version shows more of the rise before the failure of Lehman Brothers in September 2008, but it also produces more false peaks. The rolling index over 200 weeks is similar to the selected one (correlation \RollCor), as expected, because $\kappa=0.99$ corresponds to 199 observations.
+
+\subsection{Who transmits?}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/case_net.pdf}
+\caption{Net positions over time. Blue: net transmitter. Amber: net receiver.}\label{fig:net}
+\end{figure}
+
+Banks are net transmitters in \PosBanks\% of all weeks and trading firms in \PosFin\% (\cref{fig:net}). In 2008, the net position of banks rose to $\NetBanksEight$, from $\NetBanksSix$ in 2006, while that of trading firms was $\NetFinEight$ and that of insurance $\NetInsEight$. Real estate, where the crisis is commonly said to have started, was a net \emph{receiver} with $\NetREEight$. This does not contradict the usual account. The industry consists of listed real estate firms, whereas the losses arose from mortgages held by banks and investment funds. \Cref{fig:network} shows that the largest net flows of 2008 started from banks and trading firms. In 2020 the index was higher than in 2008 but the flows were smaller: all industries were affected at the same time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/case_network.pdf}
+\caption{Average networks of four years. Arrows: the ten largest pairwise net flows, with width proportional to the flow. Size of a node: $\TO$. Blue: net transmitter. Amber: net receiver.}\label{fig:network}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Measures of Weeks 10 and 11 for 2007 to 2009. Ranks among the eight industries.}\label{tab:cmp}
+\input{tables/case_compare.tex}
+\end{table}
+
+\Cref{tab:cmp} compares the result with Week 10. Banks rank first by MES and by NET and last by $\Delta$CoVaR. The rank correlation of NET is $\SpMes$ with MES and $\SpCov$ with $\Delta$CoVaR. With eight industries these values are only descriptive. NET contains information that neither of the other measures shows: real estate has a high MES, but it receives shocks, whereas banks transmit them.
+
+\subsection{Contagion or common shock?}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/case_common.pdf}
+\caption{Total index before and after the removal of the common part, which is estimated by regressing each series on the log realised variance of the market.}\label{fig:commoncase}
+\end{figure}
+
+Market volatility explains between \RsqLo\% and \RsqHi\% of the variance of the series. When this common part is removed, the index of the constant VAR falls from \TciC\ to \OwnC. \Cref{fig:commoncase} shows the dynamic version. Between 2006 and 2009, the original index rises from \TSix\ to \TNine\ and the index without the common part only from \OwnSix\ to \OwnNine. From 2018 to 2020, the changes are from \TEighteen\ to \TTwenty\ and from \OwnEighteen\ to \OwnTwenty. The second index reaches its highest yearly average, \OwnTwoOne, only in 2021. In the financial crisis, about two thirds of the rise are associated with the volatility of the whole market. In 2020 the share is smaller.
+
+The decomposition into the two sources of change agrees. If only $\hat\Sigma_t$ varies, the index has a correlation of \CorSig\ with the full index and a standard deviation of \SdSig. If only $\hat A_t$ varies, the standard deviation is \SdCoef. The main change in a crisis is that shocks occur together, not that they spread more strongly from week to week. A shock that starts in one industry and reaches the others within a week belongs to the first category, so the result does not exclude contagion. It shows that the index cannot prove it.
+
+\subsection{Does the index warn?}
+
+At the peak of the market in October 2007, the index was higher than in \PeakSeven\% of the earlier weeks. In February 2020, one week before the fall, the corresponding value was \PeakTwenty\%, close to the median. The rise in 2020 followed the shock: from \FebTwenty\ in mid-February to \AprTwenty\ in April.
+
+\begin{table}[H]
+\centering\small
+\caption{Regressions of the average log variance of the market over the next 13 or 26 weeks on the standardised index and on past volatility (averages of the last 4 and 26 weeks). Newey-West $t$ statistics.}\label{tab:warn}
+\resizebox{0.95\linewidth}{!}{\input{tables/case_warn.tex}}
+\end{table}
+
+\Cref{tab:warn} gives a systematic answer. Alone, the index has a weak relation to future volatility, with an $R^2$ of \RAalone\ at 13 weeks. Past volatility explains \RAvol. If both are included, the index adds nothing ($t=\RAt$ and $\RBt$). As a warning of market volatility, the index is not better than volatility itself.
+
+\subsection{Interpretation}
+
+The report can use the index as a \emph{description} of the present state. It shows reliably that the volatilities of US industries moved together much more in 2008 to 2012 and from 2020 to 2022 than at other times, and that banks and trading firms were the main net transmitters in 2008. It should state three limits next to the figure. The level depends on the number of industries and on the estimation method. A high value does not reveal whether the origin is financial: a health shock in 2020 raised it to a similar level as the banking crisis. And the index does not predict volatility beyond what is known from volatility itself.
+
+The results also summarise the second half of the course. Changing covariances (Weeks 7 and 8), changing coefficients (Weeks 5 and 6) and tail risk (Weeks 9 and 10) are different descriptions of the same event. None of them identifies a cause. A statement about causes needs additional information: the timing of news, balance sheets, contracts between institutions, or a natural experiment as in the second half of EMiF I.
+
+\subsection{Discussion questions}
+
+\begin{enumerate}
+  \item Would the index have warned a supervisor in 2007? Consider both versions of the TVP-VAR and the false signals.
+  \item Which information would you add to separate contagion from common exposure?
+  \item The result depends on the choice of the eight industries. How would you choose the members of the system?
+\end{enumerate}
+
+\bibliography{references}
+\end{document}

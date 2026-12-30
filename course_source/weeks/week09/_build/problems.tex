@@ -1,0 +1,43 @@
+\problem{Expected shortfall of a normal return}{Chapter 1}{W9.1}{40 min}
+Let $R\sim N(\mu,\sigma^2)$ and $p<\tfrac12$.
+\begin{parts}
+  \item Derive $\mathit{VaR}_p$ and $\mathit{ES}_p$. State the property of the normal density that makes the integral simple.
+  \item Show that $\mathit{ES}_p>\mathit{VaR}_p$ for every $p<\tfrac12$. Show that for $\mu=0$ the ratio $\mathit{ES}_p/\mathit{VaR}_p$ approaches 1 as $p\to0$, and explain what this says about the normal distribution.
+  \item A portfolio has a daily mean return of 0.05\% and a standard deviation of 1.2\%. Compute both measures for $p=1\%$.
+  \item A regulator replaces $\mathit{VaR}_{1\%}$ by $\mathit{ES}_{2.5\%}$. Compare the two for $\mu=0$ and $\sigma=1$. For a Student $t$ distribution with 5 degrees of freedom and $\sigma=1$, the values are \SolOneTv\ and \SolOneTe. What does the change achieve?
+\end{parts}
+
+\problem{Two backtests by hand}{Chapter 3}{W9.2}{35 min}
+A bank forecasts $\mathit{VaR}_{1\%}$ on 1,250 days and observes 19 exceedances. On 5 of the days that follow an exceedance there is another one. There is no exceedance on the first and on the last day.
+\begin{parts}
+  \item Compute $LR_{uc}$. Is the coverage correct?
+  \item Find the four transition counts and compute $LR_{ind}$ and $LR_{cc}$.
+  \item What do the results mean for the bank? Which weakness of a VaR model could cause them?
+  \item Had the bank tested only one year with 250 days and 4 exceedances, what would $LR_{uc}$ have been? Compare the rate with that of part (a) and comment.
+\end{parts}
+
+\problem{Three VaR models in Excel}{Chapters 2 and 3}{W9.2}{50 min}
+Sheet \sheet{P3\_var} contains the daily returns (in decimals) of the portfolio of US bank stocks from January 2017 to October 2026. We forecast $\mathit{VaR}_{5\%}$ with a window of 250 days. The first forecast is for \SolThreeFirst\ (row 252). Set the mean to zero.
+\begin{parts}
+  \item Compute the EWMA variance with $\lambda=0.94$. Start with the average squared return of the first 250 days. Compute the VaR of historical simulation (\texttt{PERCENTILE.INC}), of the normal method and of FHS. Check for the first day: \SolThreeVHs\%, \SolThreeVEw\% and \SolThreeVFh\%.
+  \item Count the exceedances of each model by calendar year.
+  \item Compute $LR_{uc}$ and $LR_{ind}$ for each model.
+  \item How many exceedances occur from 20 February to 30 April 2020? Which model would you recommend, and is the coverage test sufficient for this decision?
+\end{parts}
+
+\problem{A quantile regression with Solver}{Chapter 4}{W9.3}{40 min}
+Sheet \sheet{P4\_qr} contains the weekly return of the US bank portfolio and the annualised realised volatility of the \emph{previous} week, both in decimals, for \SolFourN\ weeks from January 2015 to October 2026. Multiply both by 100. We estimate $\mathcal Q_p(r_t\,|\,v_{t-1})=a_p+b_pv_{t-1}$.
+\begin{parts}
+  \item Compute the sum of the check function for $p=0.05$. Check: for $a=-2$ and $b=-0.2$ it is \SolFourChk.
+  \item Estimate $a$ and $b$ with Solver. Start from several values, because the function has kinks. Count the returns below the line.
+  \item For the median and the 95\% quantile, the estimates are $(\SolFourAB,\ \SolFourBB)$ and $(\SolFourAC,\ \SolFourBC)$; the OLS slope is $\SolFourOls$. The 95\% bootstrap intervals of the slopes, with blocks of 8 weeks, are $[\SolFourLoA,\SolFourHiA]$ at $p=0.05$, $[\SolFourLoB,\SolFourHiB]$ at the median and $[\SolFourLoC,\SolFourHiC]$ at $p=0.95$. Interpret the three slopes and compare with OLS.
+  \item Compute $\mathit{VaR}_{5\%}$ after a week with a volatility of 10\% and after one with 60\%. By how much does the regression reduce the sum of the check function relative to a constant quantile?
+\end{parts}
+
+\problem{A perfect record}{Chapters 1 and 3}{W9.2}{25 min}
+A bank writes in its annual report: ``Our one-day value at risk at the 99\% level was not exceeded on any of the last 750 trading days. This demonstrates the quality of our risk management. The most we can lose on one day is therefore the reported value at risk.''
+\begin{parts}
+  \item How probable is this record if the model is correct? Compute $LR_{uc}$.
+  \item Give two explanations for the record that have nothing to do with good risk management.
+  \item Correct the last sentence. Which additional information should the report contain? (At most 80 words.)
+\end{parts}
